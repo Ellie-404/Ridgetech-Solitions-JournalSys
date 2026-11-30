@@ -12,6 +12,10 @@ body {
   flex-direction: column;
   height: 100vh;
 }
+
+.navbar, .btn-primary{
+    background-color: var(--primary); 
+}
 /* ----------------------------------------------V|HEADER|V---------------------------------- */
 
 #header{
@@ -33,6 +37,7 @@ body {
 
 #mainContent {
     flex: 8;
+    padding-top: 2%;
 }
 
 #col{
