@@ -3,22 +3,69 @@
 @{
 }
 
-<h1>
-    Prøver
-</h1>
 
 <div class="container">
-    <input type="text" placeholder="skrivefelt...">
-    <button type="button">søk</button>  
+    <h1 class="mb-4">
+        Prøver
+    </h1>
+
+    <div class="container">
+        <input type="text" placeholder="skrivefelt...">
+        <button type="button">søk</button>  
+    </div>
+
+    <p>
+        liste over prøver
+    </p>
+    <p>
+        legg inn ny prøve
+    </p>
+
+    <p>
+        prøver etter kategori
+    </p>
 </div>
 
-<p>
-    liste over prøver
-</p>
-<p>
-    legg inn ny prøve
-</p>
+<div class="card" style="width: 18rem;">
+  <ul class="list-group list-group-flush">
+    <li class="list-group-item">An item</li>
+    <li class="list-group-item">A second item</li>
+    <li class="list-group-item">A third item</li>
+  </ul>
+</div>
 
-<p>
-    prøver etter kategori
-</p>
+<ul class="list-group">
+  <li class="list-group-item">
+    <input class="form-check-input me-1" type="checkbox" value="" id="firstCheckbox">
+    <label class="form-check-label" for="firstCheckbox">First checkbox</label>
+  </li>
+  <li class="list-group-item">
+    <input class="form-check-input me-1" type="checkbox" value="" id="secondCheckbox">
+    <label class="form-check-label" for="secondCheckbox">Second checkbox</label>
+  </li>
+  <li class="list-group-item">
+    <input class="form-check-input me-1" type="checkbox" value="" id="thirdCheckbox">
+    <label class="form-check-label" for="thirdCheckbox">Third checkbox</label>
+  </li>
+</ul>
+
+<div class="container">
+    <input type="text" placeholder="navn...">
+    <button type="button">søk</button>  
+    <a class="nav-link text-dark" asp-page="/Felles/NewPatientForm"><button type="button">Ny pasient</button></a>
+
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Navn</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Test Testesen</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

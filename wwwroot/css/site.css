@@ -18,12 +18,10 @@ body {
 }
 /* ----------------------------------------------V|HEADER|V---------------------------------- */
 
-#header{
-    flex: 2;
-    display: flex;
+.header{
     background-color: var(--primary);
-    justify-content:center;
 }
+
 #headerContainer{
     display: flex;
     flex-direction: row;

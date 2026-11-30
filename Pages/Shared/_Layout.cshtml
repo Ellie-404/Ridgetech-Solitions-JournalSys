@@ -11,34 +11,28 @@
     <link id="rolleCss" rel="stylesheet" href="~/css/secretary.css">
 </head>
 <body>
-
-    <header id="header" class="d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">  
-        <div id="headerContainer">
-            <nav class="navbar navbar-expand-sm">
-                <div class="container">
-                    <a class="navbar-brand" asp-page="/Index">HelseJournal</a>
-                    <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                        <ul class="nav">
-                            <li class="nav-item">
-                                <a class="nav-link text-dark " asp-page="/Login">Login</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark"  asp-page="/Receptionist/MainPageReceptionist">StarsideSekretær</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Lege/MainPageDR">StarsideLege</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </nav>
-        </div>
-    </header>
+<div class="header">
+    <header class=" container d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom"> 
+            <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none"> 
+                <span class="fs-4">HelseJournal</span> 
+            </a> 
+            <ul class="nav nav-pills"> 
+                <li class="nav-item">
+                    <a class="nav-link text-dark"  asp-page="/Receptionist/MainPageReceptionist">StarsideSekretær</a>
+                </li> 
+                <li class="nav-item">
+                    <a class="nav-link text-dark" asp-page="/Lege/MainPageDR">StarsideLege</a>
+                </li> 
+                <li class="nav-item">
+                    <a class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
+                </li> 
+            </ul> 
+    </header> 
+</div>
+    
 
     <div id="mainContent" class="container">
+    
         <main role="main" class="pb-3">
             @RenderBody()
         </main>

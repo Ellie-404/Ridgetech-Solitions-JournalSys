@@ -4,22 +4,23 @@
     ViewData["Title"] = "Login";
 }
 
-<div>
-    <h2>Login</h2>
+
+<div class="form-signin w-50 m-auto">
     @if (!string.IsNullOrEmpty(Model.Feil))
     {
         <p class="text-danger">@Model.Feil</p>
     }
-    <form method="post">
-        <div class="form-group">
-            <label for="username">Username</label>
-            <input type="text" class="form-control" id="username" name="username" required />
-        </div>
-        <div class="form-group">
-            <label for="password">Password</label>
-            <input type="password" class="form-control" id="password" name="password" required />
-        </div>
-        <button type="submit" class="btn btn-primary">Login</button>
+    <form> 
+        <h1 class="h3 mb-3 fw-normal">Please sign in</h1> 
+        <div class="form-floating"> 
+            <input type="email" class="form-control" id="floatingInput" placeholder="name@example.com"> 
+            <label for="floatingInput">Email address</label> 
+        </div> 
+        <div class="form-floating"> 
+            <input type="password" class="form-control" id="floatingPassword" placeholder="Password"> 
+            <label for="floatingPassword">Password</label> 
+        </div> 
+        <br>
+        <button class="btn btn-primary w-100 py-2" type="submit">Sign in</button> 
     </form>
 </div>
-
