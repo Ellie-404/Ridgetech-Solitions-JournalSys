@@ -17,22 +17,17 @@
             <a href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none"> 
                 <span class="fs-4">HelseJournal</span> 
             </a> 
-            <ul class="nav nav-pills"> 
+            <ul class="nav nav-pills">
                 <li class="nav-item">
-                    <a class="nav-link text-dark"  asp-page="/Receptionist/MainPageReceptionist">StarsideSekretaer</a>
-                </li> 
+                    <a data-role="secretary" class="nav-link text-dark" asp-page="/Receptionist/MainPageReceptionist">StarsideSekretær</a>
+                </li>
                 <li class="nav-item">
-                    <a class="nav-link text-dark" asp-page="/Lege/MainPageDR">StarsideLege</a>
-                </li> 
+                    <a data-role="doctor" class="nav-link text-dark" asp-page="/Lege/MainPageDR">StarsideLege</a>
+                </li>
                 <li class="nav-item">
-                    <a class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
-                </li> 
+                    <a data-role="admin" class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
+                </li>
             </ul>
-        <div>
-            <button id="legeRolle" onclick="changeRole('doctor')">Lege</button>
-            <button id="secretaryRolle" onclick="changeRole('secretary')">Pasient</button>
-            <button id="adminRolle" onclick="changeRole('admin')">Admin</button>
-        </div> 
     </header> 
 </div>
     
