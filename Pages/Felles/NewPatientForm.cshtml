@@ -7,13 +7,53 @@
     Ny pasient skjema
 </h1>
 
-<div class="mb-3">
-  <label for="formGroupExampleInput" class="form-label">Example label</label>
-  <input type="text" class="form-control" id="formGroupExampleInput" placeholder="Example input placeholder">
-</div>
-<div class="mb-3">
-  <label for="formGroupExampleInput2" class="form-label">Another label</label>
-  <input type="text" class="form-control" id="formGroupExampleInput2" placeholder="Another input placeholder">
+<label for="fornavn" class="form-label">Navn</label>
+<div class="row g-2">
+    <div class="col-md">
+        <input type="text" class="form-control" id="fornavn" placeholder="Fornavn">
+    </div>
+    <div class="col-md">
+        <input type="text" class="form-control" id="mellomnavn" placeholder="Mellomnavn">
+    </div>
+    <div class="col-md">
+        <input type="text" class="form-control" id="etternavn" placeholder="Etternavn">
+    </div>
 </div>
 
-<button type="button" class="btn btn-primary">Button</button>
+<label for="" class="form-label">Fødselsdato</label>
+<div class="row g-2">
+    <div class="col-md-3">
+        <input type="text" class="form-control" id="Fødselsdato" placeholder="Fødselsdato">
+    </div>
+    <div class="col-md-2">
+        <input type="text" class="form-control" id="Personnummer" placeholder="Personnummer">
+    </div>
+</div>
+
+<label for="" class="form-label">Adresse</label>
+<div class="row g-2">
+    <div class="col-md">
+        <input type="text" class="form-control" id="Adresse" placeholder="Adresse">
+    </div>
+    <div class="col-md-2">
+        <input type="text" class="form-control" id="PostNr" placeholder="PostNr">
+    </div>
+    <div class="col-md">
+        <input type="text" class="form-control" id="Kommune" placeholder="Kommune">
+    </div>
+</div>
+
+<label for="" class="form-label">Kontaktinformasjon</label>
+<div class="row g-2">
+    <div class="col-md-4">
+        <input type="text" class="form-control" id="Epost" placeholder="Epost@Epost.com">
+    </div>
+    <div class="col-md-2">
+        <input type="text" class="form-control" id="Mobilnummer" placeholder="Mobilnummer">
+    </div>
+</div>
+
+<br />
+
+<button type="button" class="btn btn-primary">Registrer pasient</button>
+<button type="button" class="btn btn-primary">Avbryt</button>
