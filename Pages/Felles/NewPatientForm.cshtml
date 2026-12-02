@@ -3,57 +3,138 @@
 @{
 }
 
-<h1>
-    Ny pasient skjema
-</h1>
+<div class="container">
+  <h1>
+      Ny pasient skjema
+  </h1>
 
-<label for="fornavn" class="form-label">Navn</label>
-<div class="row g-2">
+<form method="post">
+    <label for="fornavn" class="form-label">Navn</label>
+    <div class="row g-2">
+        <div class="col-md">
+            <input type="text" class="form-control" id="fornavn" placeholder="Fornavn">
+        </div>
+        <div class="col-md">
+            <input type="text" class="form-control" id="mellomnavn" placeholder="Mellomnavn">
+        </div>
+        <div class="col-md">
+            <input type="text" class="form-control" id="etternavn" placeholder="Etternavn">
+        </div>
+    </div>
+
+    <label for="" class="form-label">Fødselsdato</label>
+    <div class="row g-2">
+        <div class="col-md-3">
+            <input type="text" class="form-control" id="Fødselsdato" placeholder="Fødselsdato">
+        </div>
+        <div class="col-md-2">
+            <input type="text" class="form-control" id="Personnummer" placeholder="Personnummer">
+        </div>
+    </div>
+
+    <label for="" class="form-label">Adresse</label>
+    <div class="row g-2">
+        <div class="col-md">
+            <input type="text" class="form-control" id="Adresse" placeholder="Adresse">
+        </div>
+        <div class="col-md-2">
+            <input type="text" class="form-control" id="PostNr" placeholder="PostNr">
+        </div>
+        <div class="col-md">
+            <input type="text" class="form-control" id="Kommune" placeholder="Kommune">
+        </div>
+    </div>
+
+    <label for="" class="form-label">Kontaktinformasjon</label>
+    <div class="row g-2">
+        <div class="col-md-4">
+            <input type="text" class="form-control" id="Epost" placeholder="Epost@Epost.com">
+        </div>
+        <div class="col-md-2">
+            <input type="text" class="form-control" id="Mobilnummer" placeholder="Mobilnummer">
+        </div>
+    </div>
+
+    <br />
+    
+    <div class="">
+      <div class="form-check col-md">
+        <input class="form-check-input" type="radio" name="radioDefault" id="radioDefault1">
+        <label class="form-check-label" for="radioDefault1">
+          Kvinne
+        </label>
+      </div>
+      <div class="form-check col-md">
+        <input class="form-check-input" type="radio" name="radioDefault" id="radioDefault2" checked>
+        <label class="form-check-label" for="radioDefault2">
+          Mann
+        </label>
+      </div>
+      <div class="form-check col-md">
+        <input class="form-check-input" type="radio" name="radioDefault" id="radioDefault2" checked>
+        <label class="form-check-label" for="radioDefault2">
+          Tve-kjønn
+        </label>
+      </div>
+    </div>
+
+    <br />
+
+    <select class="form-select" aria-label="Default select example">
+      <option selected>Sivilstatus</option>
+      <option value="1">Enke</option>
+      <option value="2">Gift</option>
+      <option value="3">Skilt</option>
+    </select>
+
+    <br />
+
+  <div class="row g-2">
     <div class="col-md">
-        <input type="text" class="form-control" id="fornavn" placeholder="Fornavn">
+      <input type="text" class="form-control" id="Arbeidsgiver" placeholder="Arbeidsgiver">
     </div>
     <div class="col-md">
-        <input type="text" class="form-control" id="mellomnavn" placeholder="Mellomnavn">
+      <input type="text" class="form-control" id="Yrke" placeholder="Yrke">
+    </div>
+  </div>
+
+  <div class="row g-2">
+    <div class="col-md">
+      <input type="text" class="form-control" id="Fastlege" placeholder="Fastlege">
     </div>
     <div class="col-md">
-        <input type="text" class="form-control" id="etternavn" placeholder="Etternavn">
+      <input type="text" class="form-control" id="Legekontor" placeholder="Legekontor">
     </div>
+  </div>
+
+  <br />
+  <label for="" class="form-label">Allergier</label>
+  <div class="">
+    <div class="">
+      <input type="text" class="form-control" id="Allergier" placeholder="Allergier">
+    </div>
+  </div>
+
+  <div class="row g-2">
+    <div class="col-md">
+      <input type="text" class="form-control" id="Medisiner" placeholder="Medisiner">
+    </div>
+  </div>
+
+  <div class="row g-2">
+    <div class="col-md">
+      <input type="text" class="form-control" id="TidligereSykdommer" placeholder="Tidligere sykdommer">
+    </div>
+  </div>
+
+</form>
+
+  
+
+  <br />
+
+  <div  class="row g-2">
+    <button type="button" class=" col-md-2 btn btn-primary">Registrer pasient</button>
+    <a  class=" nav-link text-dark" asp-page="/Felles/PatientList"><button type="button" class="btn btn-primary">Avbryt</button></a>
+  </div>
 </div>
-
-<label for="" class="form-label">Fødselsdato</label>
-<div class="row g-2">
-    <div class="col-md-3">
-        <input type="text" class="form-control" id="Fødselsdato" placeholder="Fødselsdato">
-    </div>
-    <div class="col-md-2">
-        <input type="text" class="form-control" id="Personnummer" placeholder="Personnummer">
-    </div>
-</div>
-
-<label for="" class="form-label">Adresse</label>
-<div class="row g-2">
-    <div class="col-md">
-        <input type="text" class="form-control" id="Adresse" placeholder="Adresse">
-    </div>
-    <div class="col-md-2">
-        <input type="text" class="form-control" id="PostNr" placeholder="PostNr">
-    </div>
-    <div class="col-md">
-        <input type="text" class="form-control" id="Kommune" placeholder="Kommune">
-    </div>
-</div>
-
-<label for="" class="form-label">Kontaktinformasjon</label>
-<div class="row g-2">
-    <div class="col-md-4">
-        <input type="text" class="form-control" id="Epost" placeholder="Epost@Epost.com">
-    </div>
-    <div class="col-md-2">
-        <input type="text" class="form-control" id="Mobilnummer" placeholder="Mobilnummer">
-    </div>
-</div>
-
-<br />
-
-<button type="button" class="btn btn-primary">Registrer pasient</button>
-<button type="button" class="btn btn-primary">Avbryt</button>
