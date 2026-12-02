@@ -23,22 +23,40 @@ builder.Services.AddAuthentication("Cookies")
         options.LoginPath = "/Login";
         options.AccessDeniedPath = "/Index";
 
+        static bool ErApi(PathString path) =>
+            path.StartsWithSegments("/patients") ||
+            path.StartsWithSegments("/doctors") ||
+            path.StartsWithSegments("/appointments") ||
+            path.StartsWithSegments("/labtests") ||
+            path.StartsWithSegments("/notes") ||
+            path.StartsWithSegments("/history") ||
+            path.StartsWithSegments("/assignments") ||
+            path.StartsWithSegments("/submissions") ||
+            path.StartsWithSegments("/users");
+
         options.Events.OnRedirectToLogin = context =>
         {
-            if (context.Request.Path.StartsWithSegments("/patients") ||
-                context.Request.Path.StartsWithSegments("/doctors") ||
-                context.Request.Path.StartsWithSegments("/appointments") ||
-                context.Request.Path.StartsWithSegments("/labtests") ||
-                context.Request.Path.StartsWithSegments("/notes") ||
-                context.Request.Path.StartsWithSegments("/history"))
-            {
+                if(ErApi(context.Request.Path))
+                {
                 context.Response.StatusCode = 401;
+                return Task.CompletedTask;
+                }
+            context.Response.Redirect(context.RedirectUri);
+            return Task.CompletedTask;
+        };
+        
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (ErApi(context.Request.Path))
+            {
+                context.Response.StatusCode = 403;
                 return Task.CompletedTask;
             }
             context.Response.Redirect(context.RedirectUri);
             return Task.CompletedTask;
         };
     });
+    
 
 builder.Services.AddControllers();
 builder.Services.AddDbContext<JournalDbContext>(options => 
