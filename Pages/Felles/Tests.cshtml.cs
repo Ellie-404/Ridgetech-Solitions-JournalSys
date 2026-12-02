@@ -7,6 +7,7 @@ namespace JournalSys.Pages.Felles
     {
         public void OnGet()
         {
+            
         }
     }
 }

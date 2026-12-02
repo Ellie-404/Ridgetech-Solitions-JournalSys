@@ -1,32 +1,96 @@
 ﻿@page
 @model JournalSys.Pages.Felles.InnboksModel
 @{
-    ViewData["Title"] = "Innboks";
+    ViewData[index: "Title"] = "Innboks";
 }
 
-<div>
-    <h2>Innboks</h2>
-</div>
 
-<div>
 
-@if (!Model.Meldinger.Any())
-{
-    <p>Ingen meldinger.</p>
-}
-else
-{
-    <div class="list-group">
-        @foreach (var m in Model.Meldinger)
-        {
-            <a href="#" class="list-group-item list-group-item-action @(m.Lest ? "" : "ulest")">
-                <div class="d-flex justify-content-between">
-                    <strong>@m.Avsender</strong>
-                    <small>@m.Sendt.ToString("dd.MM HH:mm")</small>
+<div class="container">
+    <h1 class="mb-4">Meldinger</h1>
+
+    <div class="row g-3">
+        <!-- Venstre: liste + filter -->
+        <div class="col-md-5">
+            <div class="btn-group w-100 mb-3" id="filter">
+                <button type="button" class="btn btn-outline-primary active" data-filter="alle">Alle</button>
+                <button type="button" class="btn btn-outline-primary" data-filter="ulest">Uleste</button>
+            </div>
+
+            <div class="list-group" id="liste">
+                <button type="button" class="list-group-item list-group-item-action fw-bold" data-status="ulest"
+                        data-fra="Dr. Hansen" data-emne="Prøvesvar Test Testesen"
+                        data-tekst="Blodprøven er klar. Kan du ringe pasienten og bestille time?">
+                    <div class="d-flex justify-content-between">
+                        <span>Dr. Hansen</span>
+                        <span class="badge bg-primary">Ny</span>
+                    </div>
+                    <small class="text-muted">Prøvesvar Test Testesen</small>
+                </button>
+
+                <button type="button" class="list-group-item list-group-item-action" data-status="lest"
+                        data-fra="Admin" data-emne="Nytt passord"
+                        data-tekst="Husk å bytte passord innen fredag.">
+                    <div class="d-flex justify-content-between">
+                        <span>Admin</span>
+                    </div>
+                    <small class="text-muted">Nytt passord</small>
+                </button>
+
+                <button type="button" class="list-group-item list-group-item-action fw-bold" data-status="ulest"
+                        data-fra="Dr. Berg" data-emne="Time flyttet"
+                        data-tekst="Timen til Kari Nordmann må flyttes til onsdag kl. 10.">
+                    <div class="d-flex justify-content-between">
+                        <span>Dr. Berg</span>
+                        <span class="badge bg-primary">Ny</span>
+                    </div>
+                    <small class="text-muted">Time flyttet</small>
+                </button>
+            </div>
+        </div>
+
+        <!-- Høyre: lesevisning -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-body" id="visning">
+                    <p class="text-muted mb-0">Velg en melding for å lese den.</p>
                 </div>
-                <div>@m.Emne</div>
-            </a>
-        }
+            </div>
+        </div>
     </div>
-}
 </div>
+
+@section Scripts {
+    <script>
+        const meldinger = document.querySelectorAll('#liste button');
+        const visning = document.getElementById('visning');
+        const filterKnapper = document.querySelectorAll('#filter button');
+
+        meldinger.forEach(m => {
+            m.addEventListener('click', () => {
+                visning.innerHTML = `
+                    <h5>${m.dataset.emne}</h5>
+                    <p class="text-muted">Fra: ${m.dataset.fra}</p>
+                    <p>${m.dataset.tekst}</p>`;
+
+                // marker som lest
+                m.dataset.status = 'lest';
+                m.classList.remove('fw-bold');
+                const badge = m.querySelector('.badge');
+                if (badge) badge.remove();
+            });
+        });
+
+        filterKnapper.forEach(knapp => {
+            knapp.addEventListener('click', () => {
+                filterKnapper.forEach(k => k.classList.remove('active'));
+                knapp.classList.add('active');
+
+                meldinger.forEach(m => {
+                    const vis = knapp.dataset.filter === 'alle' || m.dataset.status === 'ulest';
+                    m.style.display = vis ? '' : 'none';
+                });
+            });
+        });
+    </script>
+}
