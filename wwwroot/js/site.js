@@ -17,5 +17,13 @@ function changeRole(role) {
     console.log("Role changed to: " + role);
 }
 
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-role]").forEach(link => {
+        link.addEventListener("click", () => {
+            changeRole(link.dataset.role);
+        });
+    });
+});
+
 // Kjører på hver side ved innlasting
 applyRole(currentRole);
