@@ -5,12 +5,10 @@ using JournalSys.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// TODO: skru på AuthorizeFolder igjen når innlogging er klar osv
-
 builder.Services.AddRazorPages(options =>
 {   
-    options.Conventions.AuthorizeFolder("/Lege", "Klinikk");
-    options.Conventions.AuthorizeFolder("/Sekretaer", "Klinikk");
+    options.Conventions.AuthorizeFolder("/Lege", "KunLege");
+    options.Conventions.AuthorizeFolder("/Receptionist", "KunSekretaer");
     options.Conventions.AuthorizeFolder("/Admin", "KunAdmin");
     options.Conventions.AllowAnonymousToPage("/Login");
 });
@@ -19,6 +17,8 @@ builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("Klinikk", p => p.RequireRole("Lege", "Sekretaer", "Admin"));
     options.AddPolicy("KunAdmin", p => p.RequireRole("Admin"));
+    options.AddPolicy("KunLege", p => p.RequireRole("Lege", "Admin"));
+    options.AddPolicy("KunSekretaer", p => p.RequireRole("Sekretaer", "Admin"));
 });
 
 builder.Services.AddAuthentication("Cookies")

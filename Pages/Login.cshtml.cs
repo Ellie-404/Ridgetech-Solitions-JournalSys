@@ -44,7 +44,12 @@ namespace JournalSys.Pages
             var identity = new ClaimsIdentity(claims, "Cookies");
             await HttpContext.SignInAsync("Cookies", new ClaimsPrincipal(identity));
 
-            return Redirect("/");
+            return bruker.Rolle switch
+            {
+                "Admin" => Redirect("/Admin/MainPageAdmin"),
+                "Lege" => Redirect("/Lege/MainPageDR"),
+                _ => Redirect("/Receptionist/MainPageReceptionist"),
+            };
         }
     }
 }
