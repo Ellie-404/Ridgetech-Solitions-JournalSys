@@ -9,12 +9,16 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorPages(options =>
 {   
-    /*
-    options.Conventions.AuthorizeFolder("/Pasient");
-    options.Conventions.AuthorizeFolder("/Lege");
-    options.Conventions.AuthorizeFolder("/Admin");
+    options.Conventions.AuthorizeFolder("/Lege", "Klinikk");
+    options.Conventions.AuthorizeFolder("/Sekretaer", "Klinikk");
+    options.Conventions.AuthorizeFolder("/Admin", "KunAdmin");
     options.Conventions.AllowAnonymousToPage("/Login");
-    */
+});
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("Klinikk", p => p.RequireRole("Lege", "Sekretær", "Admin"));
+    options.AddPolicy("KunAdmin", p => p.RequireRole("Admin"));
 });
 
 builder.Services.AddAuthentication("Cookies")
