@@ -50,17 +50,18 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<Patient> LagNy(Patient pasient)
+    public async Task<ActionResult<Patient>> LagNy(Patient pasient)
     {
-        _db.Patients.Add(pasient);
-        await _db.SaveChangesAsync();
-        return pasient;
-    }
+        if (string.IsNullOrWhiteSpace(pasient.Fornavn) ||
+        string.IsNullOrWhiteSpace(pasient.Etternavn))
+        return BadRequest("Fornavn og etternavn må fylles ut.");
 
-    [HttpPost("generer")]
-    public async Task<Patient> Generer()
-    {
-        var pasient = PatientGenerator.Lag();
+        if (pasient.Personnummer.Length != 11 || !pasient.Personnummer.All(char.IsDigit))
+        return BadRequest("Personnummer må være 11 siffer.");
+
+        if (await _db.Patients.AnyAsync(p => p.Personnummer == pasient.Personnummer))
+        return BadRequest("Det finnes allerede en pasient med dette personnummeret.");
+
         _db.Patients.Add(pasient);
         await _db.SaveChangesAsync();
         return pasient;
