@@ -1,6 +1,6 @@
 # JournalSys
 
-Journalsystem for en helseinstitusjon, laget som skoleprosjekt. Systemet lar sekretærer og leger administrere pasienter, timer, prøver og notater.
+Journalsystem for en helseinstitusjon, laget som skoleprosjekt. Systemet lar Sekretaerer og leger administrere pasienter, timer, prøver og notater.
 Alle pasienter og leger er fiktive.
 
 ## Teknologi
@@ -28,13 +28,13 @@ Endrer du en modell, må `journal.db` slettes (vi bruker ikke migrations ennå).
 |------------|------------|---------|
 | admin      | Admin1234! | Admin   |
 | lege       | Lege1234!  | Lege    |
-| sekretær   | Sekr1234!  | Sekretær|
+| Sekretaer   | Sekr1234!  | Sekretaer|
 
 Disse lages bare når `ASPNETCORE_ENVIRONMENT=Development`.
 
 ## Roller
 
-** Lege ** og **Sekretær**: lik tilgang til pasienter, timer, prøver, notater og historikk.
+** Lege ** og **Sekretaer**: lik tilgang til pasienter, timer, prøver, notater og historikk.
 ** Admin ** (lærer): kan i tillegg lage oppgaver og rette besvarelser.
 
 ## Funksjoner
@@ -74,4 +74,4 @@ wwwroot/       CSS, JS, bilder
 
 Ingen migrations: databasen må slettes ved modellendringer
 [Utlogging, brukeradministrasjon, frontend-sider som mangles]
-Alle innloggede leger og sekretærer ser alle pasienter
+Alle innloggede leger og Sekretaerer ser alle pasienter

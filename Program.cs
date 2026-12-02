@@ -17,7 +17,7 @@ builder.Services.AddRazorPages(options =>
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("Klinikk", p => p.RequireRole("Lege", "Sekretær", "Admin"));
+    options.AddPolicy("Klinikk", p => p.RequireRole("Lege", "Sekretaer", "Admin"));
     options.AddPolicy("KunAdmin", p => p.RequireRole("Admin"));
 });
 

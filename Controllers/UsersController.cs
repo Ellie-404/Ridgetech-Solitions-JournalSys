@@ -13,7 +13,7 @@ namespace JournalSys.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly JournalDbContext _db;
-    private static readonly string[] GyldigeRoller = new[] { "Lege", "Sekretær", "Admin" };
+    private static readonly string[] GyldigeRoller = new[] { "Lege", "Sekretaer", "Admin" };
 
     public UsersController(JournalDbContext db)
     {
@@ -34,7 +34,7 @@ public class UsersController : ControllerBase
     {
         public string Brukernavn { get; set; } = "";
         public string Passord { get; set; } = "";
-        public string Rolle { get; set; } = "Sekretær";
+        public string Rolle { get; set; } = "Sekretaer";
     }
 
     [HttpPost]
@@ -45,7 +45,7 @@ public class UsersController : ControllerBase
             if(ny.Passord.Length < 8)
             return BadRequest("Passord må være minst 8 tegn.");
             if(!GyldigeRoller.Contains(ny.Rolle))
-            return BadRequest("Rolle må være Lege, Sekretær eller Admin.");
+            return BadRequest("Rolle må være Lege, Sekretaer eller Admin.");
             if(await _db.Users.AnyAsync(u => u.Brukernavn == ny.Brukernavn))
             return BadRequest("Brukernavn er allerede i bruk.");
 

@@ -6,10 +6,10 @@ Nettside for Helse journal.
 StartSide:                                              || Loginn Database ||
     Loginn 
         Admin
-        Sekretær
+        Sekretaer
         Lege
 
--------------------------------Sekretær----------------------------
+-------------------------------Sekretaer----------------------------
 
 HovedMeny
     Pasient Liste.
@@ -60,7 +60,7 @@ HovedMeny
 
 ----------------------------------Lege-------------------------------------------------
 
-bscly samme som sekretær
+bscly samme som Sekretaer
 
 
 
@@ -71,10 +71,10 @@ HovedMeny
     Pasient Liste.
         kunne see logg/Historikk på hvem hva hvor som ble notert av hvem og når || Database ||
     lege liste.
-    sekretær liste.
+    Sekretaer liste.
 
     Brukere. 
-        Kunne sette opp nye sekretær brukere. 
+        Kunne sette opp nye Sekretaer brukere. 
         kunne sette opp nye lege brukere. 
 
     eksamens retta tilgang / innsyn.
@@ -94,12 +94,12 @@ Legene skal være fiktive
 Legene og sektretærer skal ha lik tilgang.
  
 Timebestilling: kan pasienten velge lege selv, eller bare tid? Kan timer avbestilles eller flyttes?
-Pasient ringer, og sekretær bestemmer time.
+Pasient ringer, og Sekretaer bestemmer time.
  
 De spør om å kunne redigere time som allerede er avtalt.
 De har ønske om historikk (når legetime blir lagt til, hva den handlet om og når det skjer).
 Når en pasient opprettes, så lages tilfeldig fødselsdato, personnummer, navn, etternavn, og adresse.
-Sekretær skal kunne hente pasient og lage ny pasient.
+Sekretaer skal kunne hente pasient og lage ny pasient.
 Kunne markere timer som grønn, gul, rød eller blå.
  
 Bonus: Kunne opprette faktura og regnskap.
