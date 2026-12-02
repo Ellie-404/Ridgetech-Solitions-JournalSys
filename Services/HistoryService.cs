@@ -6,10 +6,11 @@ namespace JournalSys.Services;
 public class HistoryService
 {
     private readonly JournalDbContext _db;
-
-    public HistoryService(JournalDbContext db)
+    private readonly IHttpContextAccessor _http;
+    public HistoryService(JournalDbContext db, IHttpContextAccessor http)
     {
         _db = db;
+        _http = http;
     }
 
     public async Task Logg(int patientId, int? doctorId, string handling, string beskrivelse)
@@ -19,7 +20,8 @@ public class HistoryService
             PatientId = patientId,
             DoctorId = doctorId,
             Handling = handling,
-            Beskrivelse = beskrivelse
+            Beskrivelse = beskrivelse,
+            Bruker = _http.HttpContext?.User.Identity?.Name ?? "ukjent"
         });
         await _db.SaveChangesAsync();
     }

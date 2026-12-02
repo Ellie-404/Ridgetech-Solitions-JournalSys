@@ -32,6 +32,7 @@ builder.Services.AddAuthentication("Cookies")
             path.StartsWithSegments("/doctors") ||
             path.StartsWithSegments("/appointments") ||
             path.StartsWithSegments("/labtests") ||
+            path.StartsWithSegments("/labtesttypes") ||
             path.StartsWithSegments("/notes") ||
             path.StartsWithSegments("/history") ||
             path.StartsWithSegments("/assignments") ||
@@ -67,6 +68,8 @@ builder.Services.AddDbContext<JournalDbContext>(options =>
     options.UseSqlite("Data source=journal.db"));
 
 builder.Services.AddScoped<JournalSys.Services.HistoryService>();
+
+builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();
 
@@ -104,7 +107,7 @@ using (var scope = app.Services.CreateScope())
         }
         else
         {
-            var adminPassord = Environment.GetEnvironmentVariable("JOURNAL_ADMIN_PASSWORD");
+            var adminPassord = Environment.GetEnvironmentVariable("PASSORD");
             if (!string.IsNullOrEmpty(adminPassord))
             {
                 LagBruker("admin", adminPassord, "Admin");

@@ -12,4 +12,5 @@ public class HistoryEntry
 
     public int? DoctorId { get; set; }
     public Doctor? Doctor { get; set; }
+    public string Bruker { get; set; } = "";
 }

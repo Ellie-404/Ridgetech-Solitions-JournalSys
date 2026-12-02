@@ -27,6 +27,7 @@ public class SubmissionsController : ControllerBase
         svar.Poeng = null;
         svar.Tilbakemelding = null;
         svar.Rettet = null;
+        svar.Elev = User.Identity?.Name ?? "";
 
         _db.Submissions.Add(svar);
         await _db.SaveChangesAsync();
