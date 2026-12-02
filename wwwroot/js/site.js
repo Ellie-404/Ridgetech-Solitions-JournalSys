@@ -4,10 +4,18 @@
 // Write your JavaScript code.
 
 
-let currentRole = "secretary"; // Default role
+let currentRole = localStorage.getItem("role") || "secretary";
+
+function applyRole(role) {
+    document.getElementById("rolleCss").href = "/css/" + role + ".css";
+}
 
 function changeRole(role) {
     currentRole = role;
-    document.getElementById("rolleCss").href = "/css/" + role + ".css";
+    localStorage.setItem("role", role);
+    applyRole(role);
     console.log("Role changed to: " + role);
 }
+
+// Kjører på hver side ved innlasting
+applyRole(currentRole);
