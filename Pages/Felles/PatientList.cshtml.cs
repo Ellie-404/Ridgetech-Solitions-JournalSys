@@ -1,16 +1,26 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-// MIDLERTIDIG: testdata til frontend. Erstattes med database når backend er klar.
 namespace JournalSys.Pages.Felles
 {
     public class PatientListModel : PageModel
     {
+        [BindProperty(SupportsGet = true)]
+        public string? Search { get; set; }
+
         public List<TestPatient> Patients { get; set; } = new();
 
         public void OnGet()
         {
-            Patients = TestData.Patients;
+            var query = TestData.Patients.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(Search))
+            {
+                var s = Search.Trim();
+                query = query.Where(p => p.Fnr.Contains(s));
+            }
+
+            Patients = query.OrderBy(p => p.Name).ToList();
         }
     }
 }
