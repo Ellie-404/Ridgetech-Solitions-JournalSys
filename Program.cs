@@ -98,9 +98,9 @@ using (var scope = app.Services.CreateScope())
 
         if (app.Environment.IsDevelopment())
         {
-            LagBruker("admin1", "admin2", "admin3");
-            LagBruker("lege1", "lege2", "lege3");
-            LagBruker("sekretaer1", "sekretaer2", "sekretaer3");
+            LagBruker("admin", "Admin1234!", "Admin");
+            LagBruker("lege", "Lege1234!", "Lege");
+            LagBruker("Sekretaer", "Sekr1234!", "Sekretaer");
         }
         else
         {
@@ -110,6 +110,8 @@ using (var scope = app.Services.CreateScope())
                 LagBruker("admin", adminPassord, "Admin");
             }
         }
+
+        db.SaveChanges();
     }
 }
 
