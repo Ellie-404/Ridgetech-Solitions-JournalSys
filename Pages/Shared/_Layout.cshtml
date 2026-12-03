@@ -27,9 +27,12 @@
                 <li class="nav-item">
                     <a data-role="admin" class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
                 </li>
-                <li class="nav-item">
-                    <a id="loggOut" onclick="loggOut()" return false; class="nav-link text-dark" asp-page="/login">Logg Out</a>
-                </li>
+                <form method="post" action="/Logout">
+                    <li class="nav-item">
+                        <a id="loggOut" type="submit" onclick="loggOut()" return false; class="nav-link text-dark" asp-page="/login">Logg Out</a>
+                    </li>
+                </form>
+                
             </ul>
     </header> 
 </div>
