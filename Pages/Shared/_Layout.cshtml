@@ -1,5 +1,6 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,15 +12,18 @@
     <link id="rolleCss" rel="stylesheet" href="~/css/secretary.css">
     <script src="~/js/site.js"></script>
 </head>
+
 <body>
-<div class="header">
-    <header class=" container d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom"> 
-            <a id="homeLink" href="/" class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none"> 
-                <span class="fs-4">HelseJournal</span> 
-            </a> 
+    <div class="header">
+        <header class=" container d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
+            <a id="homeLink" href="/"
+               class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
+                <span class="fs-4">HelseJournal</span>
+            </a>
             <ul class="nav nav-pills">
                 <li class="nav-item">
-                    <a data-role="secretary" class="nav-link text-dark" asp-page="/Receptionist/MainPageReceptionist">StarsideSekretær</a>
+                    <a data-role="secretary" class="nav-link text-dark"
+                       asp-page="/Receptionist/MainPageReceptionist">StarsideSekretær</a>
                 </li>
                 <li class="nav-item">
                     <a data-role="doctor" class="nav-link text-dark" asp-page="/Lege/MainPageDR">StarsideLege</a>
@@ -27,15 +31,13 @@
                 <li class="nav-item">
                     <a data-role="admin" class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
                 </li>
-                <form method="post" action="/Logout">
-                    <li class="nav-item">
-                        <a id="loggOut" type="submit" onclick="loggOut()" return false; class="nav-link text-dark" asp-page="/login">Logg Out</a>
-                    </li>
+                <form method="post" asp-page="/Logout">
+                    <button type="submit" id="loggOut" class="nav-link btn btn-link text-dark">Logg Out</button>
                 </form>
                 
             </ul>
-    </header> 
-</div>
+        </header>
+    </div>
     
 
     <div id="mainContent" class="container">
@@ -59,4 +61,5 @@
     @await RenderSectionAsync("Scripts", required: false)
 
 </body>
+
 </html>

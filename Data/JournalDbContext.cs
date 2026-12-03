@@ -20,4 +20,5 @@ public class JournalDbContext : DbContext
     public DbSet<Assignment> Assignments { get; set; }
     public DbSet<Submission> Submissions { get; set; }
     public DbSet<User> Users { get; set; }
+    public DbSet<AssignmentRecipient> AssignmentRecipients { get; set; }
 }

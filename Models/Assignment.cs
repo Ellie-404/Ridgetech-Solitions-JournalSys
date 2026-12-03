@@ -7,4 +7,6 @@ public class Assignment
     public string OppgaveTekst { get; set; } = "";
     public int MaksPoeng { get; set; } = 10;
     public DateTime Opprettet { get; set; } = DateTime.Now;
+    public int? PatientId { get; set; }
+    public Patient? Patient { get; set; }
 }

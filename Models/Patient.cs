@@ -9,4 +9,6 @@ public class Patient
         public string Telefon { get; set; } = "";
         public string Personnummer { get; set; } = "";
         public string Adresse { get; set; } = "";
+        public string? Eier { get; set; } // brukernavn til eleven, tom for lærerens originaler
+        public int? KopiAvId { get; set; } // hvilken malpasient kopien kommer fra
 }
