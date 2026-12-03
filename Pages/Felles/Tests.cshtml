@@ -27,28 +27,17 @@
     </div>
 
     <!-- Liste -->
-    <table class="table table-striped">
-        <thead>
-            <tr><th>Pasient</th><th>Type</th><th>Dato</th><th>Status</th></tr>
-        </thead>
-        <tbody id="liste">
-            <tr data-status="Bestilt">
-                <td>Test Testesen</td><td>Blodprøve</td><td>30.11.2026</td>
-                <td><span class="badge bg-warning text-dark">Bestilt</span></td>
-            </tr>
-            <tr data-status="Svar klart">
-                <td>Kari Nordmann</td><td>Urinprøve</td><td>29.11.2026</td>
-                <td><span class="badge bg-success">Svar klart</span></td>
-            </tr>
-            <tr data-status="Bestilt">
-                <td>Ola Hansen</td><td>Røntgen</td><td>28.11.2026</td>
-                <td><span class="badge bg-warning text-dark">Bestilt</span></td>
-            </tr>
-        </tbody>
-    </table>
+    <div class="border rounded" style="max-height: 360px; overflow-y: auto;">
+        <table class="table table-striped table-hover mb-0">
+            <thead class="table-light sticky-top">
+                <tr><th>Pasient</th><th>Type</th><th>Dato</th><th>Status</th></tr>
+            </thead>
+            <tbody id="liste"></tbody>
+        </table>
+    </div>
 </div>
 
-
+<br />
 
 <div class="container">
     <ul class="nav nav-tabs mb-3">
@@ -128,6 +117,29 @@
     </div>
 </div>
 
+<div class="modal fade" id="provModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="svarSkjema" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="provTittel"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row mb-3">
+                    <dt class="col-4">Pasient</dt><dd class="col-8" id="provPasient"></dd>
+                    <dt class="col-4">Bestilt</dt><dd class="col-8" id="provDato"></dd>
+                    <dt class="col-4">Status</dt><dd class="col-8" id="provStatus"></dd>
+                </dl>
+                <label class="form-label" for="provSvar">Svar</label>
+                <textarea id="provSvar" class="form-control" rows="4" required></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Lukk</button>
+                <button type="submit" class="btn btn-primary">Lagre svar</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 @section Scripts {
     <script>
@@ -219,14 +231,66 @@
             bootstrap.Modal.getInstance(document.getElementById('pakkeModal')).hide();
         });
 
-        const lagret = JSON.parse(localStorage.getItem('bestillinger')) ?? [];
-        lagret.slice().reverse().forEach(b => {
-            document.getElementById('liste').insertAdjacentHTML('afterbegin', `
-                <tr data-status="${b.status}">
-                    <td>${b.pasientNavn}</td><td>${b.type}</td><td>${b.dato}</td>
-                    <td><span class="badge bg-warning text-dark">${b.status}</span></td>
-                </tr>`);
+        const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        const nyId = () => Date.now() + '-' + Math.random().toString(36).slice(2);
+        const badge = s => s === 'Svar klart' ? 'bg-success' : 'bg-warning text-dark';
+
+        const bestillinger = JSON.parse(localStorage.getItem('bestillinger')) ?? [];
+
+        // Legg inn eksempeldataene én gang
+        if (!localStorage.getItem('bestillingerSeedet')) {
+            bestillinger.push(
+                { pasientNavn: "Test Testesen", type: "Blodprøve", dato: "30.11.2026", status: "Bestilt" },
+                { pasientNavn: "Kari Nordmann", type: "Urinprøve", dato: "29.11.2026", status: "Svar klart", svar: "Normale verdier." },
+                { pasientNavn: "Ola Hansen", type: "Røntgen", dato: "28.11.2026", status: "Bestilt" }
+            );
+            localStorage.setItem('bestillingerSeedet', '1');
+        }
+
+        // Gamle bestillinger uten id får en
+        bestillinger.forEach(b => b.id ??= nyId());
+
+        const lagre = () => localStorage.setItem('bestillinger', JSON.stringify(bestillinger));
+        lagre();
+
+        function visListe() {
+            document.getElementById('liste').innerHTML = bestillinger.map(b => `
+                <tr data-id="${b.id}" data-status="${b.status}" style="cursor: pointer;">
+                    <td>${esc(b.pasientNavn)}</td><td>${esc(b.type)}</td><td>${b.dato}</td>
+                    <td><span class="badge ${badge(b.status)}">${b.status}</span></td>
+                </tr>`).join('');
+            oppdater();
+        }
+
+        // Åpne prøven ved klikk på rad
+        const provModal = new bootstrap.Modal(document.getElementById('provModal'));
+        let valgt = null;
+
+        document.getElementById('liste').addEventListener('click', e => {
+            const rad = e.target.closest('tr[data-id]');
+            if (!rad) return;
+            valgt = bestillinger.find(b => b.id === rad.dataset.id);
+
+            document.getElementById('provTittel').textContent = valgt.type;
+            document.getElementById('provPasient').textContent = valgt.pasientNavn;
+            document.getElementById('provDato').textContent = valgt.dato;
+            document.getElementById('provStatus').innerHTML =
+                `<span class="badge ${badge(valgt.status)}">${valgt.status}</span>`;
+            document.getElementById('provSvar').value = valgt.svar ?? '';
+            provModal.show();
         });
+
+        // Lagre svar
+        document.getElementById('svarSkjema').addEventListener('submit', e => {
+            e.preventDefault();
+            valgt.svar = document.getElementById('provSvar').value.trim();
+            valgt.status = 'Svar klart';
+            lagre();
+            visListe();
+            provModal.hide();
+        });
+
+        visListe();
 
         visPakker();
     </script>

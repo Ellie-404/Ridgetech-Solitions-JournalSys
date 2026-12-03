@@ -25,7 +25,7 @@
     <h4>Bestilte prøver</h4>
     <table class="table table-striped">
         <thead>
-            <tr><th>Type</th><th>Dato</th><th>Status</th></tr>
+            <tr><th>Type</th><th>Dato</th><th>Bestilt av</th><th>Status</th></tr>
         </thead>
         <tbody id="bestillTabell"></tbody>
     </table>
@@ -51,6 +51,8 @@
 
 @section Scripts {
     <script>
+        const innloggetBruker = @Html.Raw(Json.Serialize(
+            (User.Identity?.Name ?? "Ukjent") + (User.IsInRole("Lege") ? " (Lege)" : "")));
         const pasientId = @Model.RouteData.Values["id"];
         const lokal = (JSON.parse(localStorage.getItem('pasienter')) ?? []).find(p => p.id === pasientId);
 
@@ -97,7 +99,7 @@
                 kategorier.map(k => `
                     <optgroup label="${k}">
                         ${typer.filter(t => t.kategori === k)
-                               .map(t => `<option value="type:${t.navn}">${t.navn}</option>`).join('')}
+                            .map(t => `<option value="type:${t.navn}">${t.navn}</option>`).join('')}
                     </optgroup>`).join('');
         }
 
@@ -107,9 +109,10 @@
                 ? mine.map(b => `
                     <tr>
                         <td>${b.type}</td><td>${b.dato}</td>
-                        <td><span class="badge bg-warning text-dark">${b.status}</span></td>
+                        <td>${b.bestiltAv ?? '–'}</td>
+                        <td><span class="badge ${b.status === 'Svar klart' ? 'bg-success' : 'bg-warning text-dark'}">${b.status}</span></td>
                     </tr>`).join('')
-                : '<tr><td colspan="3" class="text-muted">Ingen prøver bestilt</td></tr>';
+                : '<tr><td colspan="4" class="text-muted">Ingen prøver bestilt</td></tr>';
         }
 
         document.getElementById('bestillSkjema').addEventListener('submit', e => {
@@ -120,8 +123,12 @@
                 : [navn];
 
             const dato = new Date().toLocaleDateString('nb-NO');
+            
+
             liste.forEach(t => bestillinger.unshift({
-                pasientId, pasientNavn, type: t, dato, status: "Bestilt"
+                id: Date.now() + '-' + Math.random().toString(36).slice(2),
+                pasientId, pasientNavn, type: t, dato, status: "Bestilt",
+                bestiltAv: innloggetBruker
             }));
 
             localStorage.setItem('bestillinger', JSON.stringify(bestillinger));
