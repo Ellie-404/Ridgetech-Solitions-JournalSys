@@ -4,8 +4,7 @@
 }
 <div class="row g-2 mb-3">
     <div class="container col-md">
-    <a  class=" nav-link text-dark" asp-page="/Felles/PatientList"><button type="button" class="btn btn-primary">Tilbake til listen</button></a>
-
+    <a asp-page="/Felles/PatientList" class="btn btn-primary">Tilbake til listen</a>
     <h1 class="mt-3">@Model.Patient.Name</h1>
 
     <p>Fødselsdato: @Model.Patient.BirthDate.ToString("dd.MM.yyyy")</p>
@@ -15,10 +14,114 @@
     <div class="col-md mt-3">
         <div class="d-grid gap-2" style="max-width: 180px;">
             <button class="btn btn-primary">Bestill time</button>
-            <button class="btn btn-primary">Bestill prøve</button>
+            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#bestillModal">Bestill prøve</button>
             <button class="btn btn-primary">Pasient Historikk</button>
             <button class="btn btn-primary">Pasient Notat</button>
             <button class="btn btn-primary">Melding til lege</button>
         </div>
     </div>
 </div>
+
+<div class="container">
+    <h4>Bestilte prøver</h4>
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Type</th><th>Dato</th><th>Status</th></tr>
+        </thead>
+        <tbody id="bestillTabell"></tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="bestillModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="bestillSkjema" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bestill prøve til @Model.Patient.Name</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <select id="bestillValg" class="form-select" required></select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Avbryt</button>
+                <button type="submit" class="btn btn-primary">Bestill</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const pasientId = @Model.Patient.Id;
+        const pasientNavn = @Html.Raw(Json.Serialize(Model.Patient.Name));
+
+        const typer = [
+            { navn: "Hemoglobin (Hb)", kategori: "Blodprøver" },
+            { navn: "CRP", kategori: "Blodprøver" },
+            { navn: "Blodsukker", kategori: "Blodprøver" },
+            { navn: "HbA1c", kategori: "Blodprøver" },
+            { navn: "Kolesterol", kategori: "Blodprøver" },
+            { navn: "Urinstix", kategori: "Urinprøver" },
+            { navn: "Urinkultur", kategori: "Urinprøver" },
+            { navn: "Røntgen", kategori: "Bildediagnostikk" },
+            { navn: "EKG", kategori: "Funksjonsprøver" },
+        ];
+
+        const standardPakker = [
+            { navn: "Diabetes-kontroll", beskrivelse: "Fast kontroll for diabetespasienter",
+              typer: ["Blodsukker", "HbA1c", "Kolesterol"] },
+        ];
+
+        const pakker = JSON.parse(localStorage.getItem('pakker')) ?? standardPakker;
+        const bestillinger = JSON.parse(localStorage.getItem('bestillinger')) ?? [];
+
+        const valg = document.getElementById('bestillValg');
+        const tabell = document.getElementById('bestillTabell');
+
+        function fyllValg() {
+            const kategorier = [...new Set(typer.map(t => t.kategori))];
+            valg.innerHTML =
+                '<option value="">Velg prøve eller pakke</option>' +
+                `<optgroup label="Prøvepakker">
+                    ${pakker.map(p => `<option value="pakke:${p.navn}">${p.navn}</option>`).join('')}
+                </optgroup>` +
+                kategorier.map(k => `
+                    <optgroup label="${k}">
+                        ${typer.filter(t => t.kategori === k)
+                               .map(t => `<option value="type:${t.navn}">${t.navn}</option>`).join('')}
+                    </optgroup>`).join('');
+        }
+
+        function visBestillinger() {
+            const mine = bestillinger.filter(b => b.pasientId === pasientId);
+            tabell.innerHTML = mine.length
+                ? mine.map(b => `
+                    <tr>
+                        <td>${b.type}</td><td>${b.dato}</td>
+                        <td><span class="badge bg-warning text-dark">${b.status}</span></td>
+                    </tr>`).join('')
+                : '<tr><td colspan="3" class="text-muted">Ingen prøver bestilt</td></tr>';
+        }
+
+        document.getElementById('bestillSkjema').addEventListener('submit', e => {
+            e.preventDefault();
+            const [slag, navn] = valg.value.split(':');
+            const liste = slag === 'pakke'
+                ? pakker.find(p => p.navn === navn).typer
+                : [navn];
+
+            const dato = new Date().toLocaleDateString('nb-NO');
+            liste.forEach(t => bestillinger.unshift({
+                pasientId, pasientNavn, type: t, dato, status: "Bestilt"
+            }));
+
+            localStorage.setItem('bestillinger', JSON.stringify(bestillinger));
+            visBestillinger();
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById('bestillModal')).hide();
+        });
+
+        fyllValg();
+        visBestillinger();
+    </script>
+}

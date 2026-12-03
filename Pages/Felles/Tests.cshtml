@@ -6,33 +6,6 @@
 
 <div class="container">
     <h1 class="mb-4">Prøver</h1>
-    <form id="bestillSkjema" class="row g-2 mb-4">
-        <div class="col-md-3">
-            <input id="pasientNavn" class="form-control" placeholder="Pasientnavn" required />
-        </div>
-        <div class="col-md-3">
-            <select id="typeVelger" class="form-select">
-                <option value="">Velg prøvetype</option>
-                @foreach (var gruppe in Model.ProveTyper.GroupBy(p => p.Kategori))
-                {
-                    <optgroup label="@gruppe.Key">
-                        @foreach (var p in gruppe)
-                        {
-                            <option>@p.Navn</option>
-                        }
-                    </optgroup>
-                }
-            </select>
-        </div>
-        <div class="col-md-3">
-            <select id="pakkeVelger" class="form-select">
-                <option value="">Eller velg prøvepakke</option>
-            </select>
-        </div>
-        <div class="col-md-3">
-            <button type="submit" class="btn btn-primary w-100">Bestill prøve</button>
-        </div>
-    </form>
 </div>
 
 
@@ -205,7 +178,7 @@
         typeSok.addEventListener('input', filtrerTyper);
         typeKategori.addEventListener('change', filtrerTyper);
 
-        const pakker = [
+        const pakker = JSON.parse(localStorage.getItem('pakker')) ?? [
             { navn: "Diabetes-kontroll", beskrivelse: "Fast kontroll for diabetespasienter",
             typer: ["Blodsukker", "HbA1c", "Kolesterol"] },
         ];
@@ -232,10 +205,6 @@
                         <p class="mb-0">${p.typer.join(', ')}</p>
                     </div>
                 </div>`).join('');
-
-            document.getElementById('pakkeVelger').innerHTML =
-                '<option value="">Eller velg prøvepakke</option>' +
-                pakker.map(p => `<option>${p.navn}</option>`).join('');
         }
 
         document.getElementById('pakkeSkjema').addEventListener('submit', e => {
@@ -244,33 +213,19 @@
             if (valgte.length === 0) { alert('Velg minst én prøve'); return; }
 
             pakker.push({ navn: pakkeNavn.value, beskrivelse: pakkeBeskrivelse.value, typer: valgte });
+            localStorage.setItem('pakker', JSON.stringify(pakker));
             visPakker();
             e.target.reset();
             bootstrap.Modal.getInstance(document.getElementById('pakkeModal')).hide();
         });
 
-        document.getElementById('bestillSkjema').addEventListener('submit', e => {
-            e.preventDefault();
-            const navn = document.getElementById('pasientNavn').value;
-            const type = document.getElementById('typeVelger').value;
-            const valgtPakke = document.getElementById('pakkeVelger').value;
-
-            let bestillinger;
-            if (valgtPakke) bestillinger = pakker.find(p => p.navn === valgtPakke).typer;
-            else if (type) bestillinger = [type];
-            else { alert('Velg prøvetype eller prøvepakke'); return; }
-
-            const dato = new Date().toLocaleDateString('nb-NO');
-            bestillinger.forEach(t => {
-                document.getElementById('liste').insertAdjacentHTML('afterbegin', `
-                    <tr data-status="Bestilt">
-                        <td>${navn}</td><td>${t}</td><td>${dato}</td>
-                        <td><span class="badge bg-warning text-dark">Bestilt</span></td>
-                    </tr>`);
-            });
-
-            oppdater();
-            e.target.reset();
+        const lagret = JSON.parse(localStorage.getItem('bestillinger')) ?? [];
+        lagret.slice().reverse().forEach(b => {
+            document.getElementById('liste').insertAdjacentHTML('afterbegin', `
+                <tr data-status="${b.status}">
+                    <td>${b.pasientNavn}</td><td>${b.type}</td><td>${b.dato}</td>
+                    <td><span class="badge bg-warning text-dark">${b.status}</span></td>
+                </tr>`);
         });
 
         visPakker();
