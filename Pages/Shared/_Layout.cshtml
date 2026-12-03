@@ -1,4 +1,17 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var innlogget = User.Identity?.IsAuthenticated == true;
+    var rolleVerdi = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value?.ToLower();
+
+    var rolle = rolleVerdi switch { "admin" => "admin", "lege" => "doctor", _ => "secretary" };
+    var startside = rolle switch
+    {
+        "admin" => "/Admin/MainPageAdmin",
+        "doctor" => "/Lege/MainPageDR",
+        _ => "/Receptionist/MainPageReceptionist"
+    };
+    var rolleCss = rolle switch { "admin" => "admin.css", "doctor" => "doctor.css", _ => "secretary.css" };
+}
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -9,7 +22,7 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/JournalSys.styles.css" asp-append-version="true" />
-    <link id="rolleCss" rel="stylesheet" href="~/css/secretary.css">
+    <link id="rolleCss" rel="stylesheet" href="~/css/@rolleCss">
     <script src="~/js/site.js"></script>
 </head>
 
@@ -17,24 +30,18 @@
     <div class="header">
         <header class=" container d-flex flex-wrap justify-content-center py-3 mb-4 border-bottom">
             <a id="homeLink" href="/"
-               class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
+                class="d-flex align-items-center mb-3 mb-md-0 me-md-auto link-body-emphasis text-decoration-none">
                 <span class="fs-4">HelseJournal</span>
             </a>
             <ul class="nav nav-pills">
-                <li class="nav-item">
-                    <a data-role="secretary" class="nav-link text-dark"
-                       asp-page="/Receptionist/MainPageReceptionist">StarsideSekretær</a>
-                </li>
-                <li class="nav-item">
-                    <a data-role="doctor" class="nav-link text-dark" asp-page="/Lege/MainPageDR">StarsideLege</a>
-                </li>
-                <li class="nav-item">
-                    <a data-role="admin" class="nav-link text-dark" asp-page="/Admin/MainPageAdmin">StarsideAdmin</a>
-                </li>
-                <form method="post" asp-page="/Logout">
-                    <button type="submit" id="loggOut" class="nav-link btn btn-link text-dark">Logg Out</button>
-                </form>
-                
+                @if (innlogget)
+                {
+                    <li class="nav-item">
+                        <form method="post" asp-page="/Logout">
+                            <button type="submit" id="loggOut" class="nav-link btn btn-link text-dark">Logg ut</button>
+                        </form>
+                    </li>
+                }
             </ul>
         </header>
     </div>
