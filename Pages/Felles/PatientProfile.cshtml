@@ -5,10 +5,9 @@
 <div class="row g-2 mb-3">
     <div class="container col-md">
     <a asp-page="/Felles/PatientList" class="btn btn-primary">Tilbake til listen</a>
-    <h1 class="mt-3">@Model.Patient.Name</h1>
-
-    <p>Fødselsdato: @Model.Patient.BirthDate.ToString("dd.MM.yyyy")</p>
-    <p>Pasient-ID: @Model.Patient.Id</p>
+    <h1 class="mt-3" id="pNavn">@Model.Patient?.Name</h1>
+    <p>Fødselsdato: <span id="pFodt">@Model.Patient?.BirthDate.ToString("dd.MM.yyyy")</span></p>
+    <p>Pasient-ID: <span id="pId">@Model.Patient?.Id</span></p>
     </div>
 
     <div class="col-md mt-3">
@@ -36,7 +35,7 @@
     <div class="modal-dialog">
         <form id="bestillSkjema" class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Bestill prøve til @Model.Patient.Name</h5>
+                <h5 class="modal-title">Bestill prøve til <span id="modalNavn">@Model.Patient?.Name</span></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
@@ -52,8 +51,18 @@
 
 @section Scripts {
     <script>
-        const pasientId = @Model.Patient.Id;
-        const pasientNavn = @Html.Raw(Json.Serialize(Model.Patient.Name));
+        const pasientId = @Model.RouteData.Values["id"];
+        const lokal = (JSON.parse(localStorage.getItem('pasienter')) ?? []).find(p => p.id === pasientId);
+
+        let pasientNavn = @Html.Raw(Json.Serialize(Model.Patient?.Name));
+        if (lokal) {
+            pasientNavn = lokal.name;
+            document.getElementById('pNavn').textContent = lokal.name;
+            document.getElementById('modalNavn').textContent = lokal.name;
+            document.getElementById('pFodt').textContent = new Date(lokal.birthDate)
+                .toLocaleDateString('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            document.getElementById('pId').textContent = lokal.id;
+        }
 
         const typer = [
             { navn: "Hemoglobin (Hb)", kategori: "Blodprøver" },

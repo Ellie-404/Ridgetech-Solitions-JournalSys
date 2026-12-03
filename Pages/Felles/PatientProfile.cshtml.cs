@@ -7,14 +7,11 @@ namespace JournalSys.Pages.Felles
 {
     public class PatientProfileModel : PageModel
     {
-        public TestPatient Patient { get; set; } = default!;
+        public TestPatient? Patient { get; set; }
 
         public IActionResult OnGet(int id)
         {
-            var patient = TestData.Patients.FirstOrDefault(p => p.Id == id);
-            if (patient == null) return NotFound();
-
-            Patient = patient;
+            Patient = TestData.Patients.FirstOrDefault(p => p.Id == id);
             return Page();
         }
     }
