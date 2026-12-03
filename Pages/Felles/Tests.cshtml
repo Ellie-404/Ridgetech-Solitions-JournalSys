@@ -30,7 +30,7 @@
     <div class="border rounded" style="max-height: 360px; overflow-y: auto;">
         <table class="table table-striped table-hover mb-0">
             <thead class="table-light sticky-top">
-                <tr><th>Pasient</th><th>Type</th><th>Dato</th><th>Status</th></tr>
+                <tr><th>Pasient</th><th>Type</th><th>Dato</th><th>Bestilt av</th><th>Status</th></tr>
             </thead>
             <tbody id="liste"></tbody>
         </table>
@@ -128,6 +128,7 @@
                 <dl class="row mb-3">
                     <dt class="col-4">Pasient</dt><dd class="col-8" id="provPasient"></dd>
                     <dt class="col-4">Bestilt</dt><dd class="col-8" id="provDato"></dd>
+                    <dt class="col-4">Bestilt av</dt><dd class="col-8" id="provBestiltAv"></dd>
                     <dt class="col-4">Status</dt><dd class="col-8" id="provStatus"></dd>
                 </dl>
                 <label class="form-label" for="provSvar">Svar</label>
@@ -257,6 +258,7 @@
             document.getElementById('liste').innerHTML = bestillinger.map(b => `
                 <tr data-id="${b.id}" data-status="${b.status}" style="cursor: pointer;">
                     <td>${esc(b.pasientNavn)}</td><td>${esc(b.type)}</td><td>${b.dato}</td>
+                    <td>${esc(b.bestiltAv ?? '–')}</td>
                     <td><span class="badge ${badge(b.status)}">${b.status}</span></td>
                 </tr>`).join('');
             oppdater();
@@ -274,6 +276,7 @@
             document.getElementById('provTittel').textContent = valgt.type;
             document.getElementById('provPasient').textContent = valgt.pasientNavn;
             document.getElementById('provDato').textContent = valgt.dato;
+            document.getElementById('provBestiltAv').textContent = valgt.bestiltAv ?? '–';
             document.getElementById('provStatus').innerHTML =
                 `<span class="badge ${badge(valgt.status)}">${valgt.status}</span>`;
             document.getElementById('provSvar').value = valgt.svar ?? '';
