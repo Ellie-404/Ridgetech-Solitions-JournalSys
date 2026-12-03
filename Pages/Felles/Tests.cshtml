@@ -6,20 +6,30 @@
 
 <div class="container">
     <h1 class="mb-4">Prøver</h1>
-
-    <form method="post" class="row g-2 mb-4">
-        <div class="col-md-4">
-            <input name="PasientNavn" class="form-control" placeholder="Pasientnavn" required />
+    <form id="bestillSkjema" class="row g-2 mb-4">
+        <div class="col-md-3">
+            <input id="pasientNavn" class="form-control" placeholder="Pasientnavn" required />
         </div>
-        <div class="col-md-4">
-            <select name="Type" class="form-select" required>
+        <div class="col-md-3">
+            <select id="typeVelger" class="form-select">
                 <option value="">Velg prøvetype</option>
-                <option>Blodprøve</option>
-                <option>Urinprøve</option>
-                <option>Røntgen</option>
+                @foreach (var gruppe in Model.ProveTyper.GroupBy(p => p.Kategori))
+                {
+                    <optgroup label="@gruppe.Key">
+                        @foreach (var p in gruppe)
+                        {
+                            <option>@p.Navn</option>
+                        }
+                    </optgroup>
+                }
             </select>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
+            <select id="pakkeVelger" class="form-select">
+                <option value="">Eller velg prøvepakke</option>
+            </select>
+        </div>
+        <div class="col-md-3">
             <button type="submit" class="btn btn-primary w-100">Bestill prøve</button>
         </div>
     </form>
@@ -65,16 +75,96 @@
     </table>
 </div>
 
+
+
+<div class="container">
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#fane-typer">Prøvetyper</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#fane-pakker">Prøvepakker</button>
+        </li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="fane-typer">
+            <a asp-page="/Felles/NewTestForm" class="btn btn-success mb-3">Registrer ny prøve</a>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <input id="typeSok" class="form-control" placeholder="Søk på prøvetype..." />
+                </div>
+                <div class="col-md-6">
+                    <select id="typeKategori" class="form-select">
+                        <option value="">Alle kategorier</option>
+                        @foreach (var kat in Model.ProveTyper.Select(p => p.Kategori).Distinct())
+                        {
+                            <option>@kat</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            @foreach (var gruppe in Model.ProveTyper.GroupBy(p => p.Kategori))
+            {
+                <div class="kategori mb-3" data-kategori="@gruppe.Key">
+                    <h5>@gruppe.Key</h5>
+                    <ul class="list-group">
+                        @foreach (var p in gruppe)
+                        {
+                            <li class="list-group-item prove" data-navn="@p.Navn.ToLower()">@p.Navn</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+
+        <div class="tab-pane fade" id="fane-pakker">
+            <button class="btn btn-success mb-3" data-bs-toggle="modal" data-bs-target="#pakkeModal">
+                Ny prøvepakke
+            </button>
+            <div id="pakkeListe"></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="pakkeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form id="pakkeSkjema" class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ny prøvepakke</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Pakkenavn</label>
+                    <input id="pakkeNavn" class="form-control" placeholder="F.eks. Diabetes-kontroll" required />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Beskrivelse</label>
+                    <input id="pakkeBeskrivelse" class="form-control" />
+                </div>
+                <div id="typeValg"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Avbryt</button>
+                <button type="submit" class="btn btn-primary">Opprett pakke</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
 @section Scripts {
     <script>
-        const rader = document.querySelectorAll('#liste tr');
         const sok = document.getElementById('sok');
         const knapper = document.querySelectorAll('#filter button');
         let valgtStatus = 'alle';
 
         function oppdater() {
             const tekst = sok.value.toLowerCase();
-            rader.forEach(rad => {
+            document.querySelectorAll('#liste tr').forEach(rad => {
                 const passerStatus = valgtStatus === 'alle' || rad.dataset.status === valgtStatus;
                 const passerSok = rad.textContent.toLowerCase().includes(tekst);
                 rad.style.display = (passerStatus && passerSok) ? '' : 'none';
@@ -91,5 +181,98 @@
         });
 
         sok.addEventListener('input', oppdater);
+
+        const typeSok = document.getElementById('typeSok');
+        const typeKategori = document.getElementById('typeKategori');
+
+        function filtrerTyper() {
+            const q = typeSok.value.toLowerCase().trim();
+
+            document.querySelectorAll('.kategori').forEach(k => {
+                const riktigKategori = !typeKategori.value || k.dataset.kategori === typeKategori.value;
+                let synlige = 0;
+
+                k.querySelectorAll('.prove').forEach(p => {
+                    const treff = riktigKategori && p.dataset.navn.includes(q);
+                    p.classList.toggle('d-none', !treff);
+                    if (treff) synlige++;
+                });
+
+                k.classList.toggle('d-none', synlige === 0);
+            });
+        }
+
+        typeSok.addEventListener('input', filtrerTyper);
+        typeKategori.addEventListener('change', filtrerTyper);
+
+        const pakker = [
+            { navn: "Diabetes-kontroll", beskrivelse: "Fast kontroll for diabetespasienter",
+            typer: ["Blodsukker", "HbA1c", "Kolesterol"] },
+        ];
+
+        // Bygg avkrysningslista fra prøvetypene som allerede ligger på siden
+        const typeValg = document.getElementById('typeValg');
+        typeValg.innerHTML = [...document.querySelectorAll('.kategori')].map(k => `
+            <h6 class="mt-3">${k.dataset.kategori}</h6>
+            ${[...k.querySelectorAll('.prove')].map(p => `
+                <div class="form-check">
+                    <label class="form-check-label">
+                        <input class="form-check-input" type="checkbox" value="${p.textContent.trim()}">
+                        ${p.textContent.trim()}
+                    </label>
+                </div>`).join('')}
+        `).join('');
+
+        function visPakker() {
+            document.getElementById('pakkeListe').innerHTML = pakker.map(p => `
+                <div class="card mb-2">
+                    <div class="card-body">
+                        <h5 class="card-title">${p.navn}</h5>
+                        <p class="card-text text-muted">${p.beskrivelse}</p>
+                        <p class="mb-0">${p.typer.join(', ')}</p>
+                    </div>
+                </div>`).join('');
+
+            document.getElementById('pakkeVelger').innerHTML =
+                '<option value="">Eller velg prøvepakke</option>' +
+                pakker.map(p => `<option>${p.navn}</option>`).join('');
+        }
+
+        document.getElementById('pakkeSkjema').addEventListener('submit', e => {
+            e.preventDefault();
+            const valgte = [...typeValg.querySelectorAll('input:checked')].map(c => c.value);
+            if (valgte.length === 0) { alert('Velg minst én prøve'); return; }
+
+            pakker.push({ navn: pakkeNavn.value, beskrivelse: pakkeBeskrivelse.value, typer: valgte });
+            visPakker();
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById('pakkeModal')).hide();
+        });
+
+        document.getElementById('bestillSkjema').addEventListener('submit', e => {
+            e.preventDefault();
+            const navn = document.getElementById('pasientNavn').value;
+            const type = document.getElementById('typeVelger').value;
+            const valgtPakke = document.getElementById('pakkeVelger').value;
+
+            let bestillinger;
+            if (valgtPakke) bestillinger = pakker.find(p => p.navn === valgtPakke).typer;
+            else if (type) bestillinger = [type];
+            else { alert('Velg prøvetype eller prøvepakke'); return; }
+
+            const dato = new Date().toLocaleDateString('nb-NO');
+            bestillinger.forEach(t => {
+                document.getElementById('liste').insertAdjacentHTML('afterbegin', `
+                    <tr data-status="Bestilt">
+                        <td>${navn}</td><td>${t}</td><td>${dato}</td>
+                        <td><span class="badge bg-warning text-dark">Bestilt</span></td>
+                    </tr>`);
+            });
+
+            oppdater();
+            e.target.reset();
+        });
+
+        visPakker();
     </script>
 }

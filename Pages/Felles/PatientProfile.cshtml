@@ -2,12 +2,23 @@
 @model JournalSys.Pages.Felles.PatientProfileModel
 @{
 }
-
-<div class="container">
+<div class="row g-2 mb-3">
+    <div class="container col-md">
     <a  class=" nav-link text-dark" asp-page="/Felles/PatientList"><button type="button" class="btn btn-primary">Tilbake til listen</button></a>
 
     <h1 class="mt-3">@Model.Patient.Name</h1>
 
     <p>Fødselsdato: @Model.Patient.BirthDate.ToString("dd.MM.yyyy")</p>
     <p>Pasient-ID: @Model.Patient.Id</p>
+    </div>
+
+    <div class="col-md mt-3">
+        <div class="d-grid gap-2" style="max-width: 180px;">
+            <button class="btn btn-primary">Bestill time</button>
+            <button class="btn btn-primary">Bestill prøve</button>
+            <button class="btn btn-primary">Pasient Historikk</button>
+            <button class="btn btn-primary">Pasient Notat</button>
+            <button class="btn btn-primary">Melding til lege</button>
+        </div>
+    </div>
 </div>

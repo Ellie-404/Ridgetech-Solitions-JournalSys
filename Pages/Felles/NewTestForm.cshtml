@@ -1,0 +1,40 @@
+﻿@page
+@model JournalSys.Pages.Felles.NewTestFormModel
+@{
+}
+
+<div class="container">
+    <h1 class="mb-4">Registrer ny prøvetype</h1>
+
+    <div id="melding" class="alert alert-success d-none" style="max-width: 400px;"></div>
+
+    <form id="nyTypeSkjema" style="max-width: 400px;">
+        <div class="mb-3">
+            <label class="form-label">Navn</label>
+            <input id="navn" class="form-control" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Kategori</label>
+            <input id="kategori" class="form-control" list="kategoriListe" required />
+            <datalist id="kategoriListe">
+                <option value="Blodprøver"></option>
+                <option value="Urinprøver"></option>
+                <option value="Bildediagnostikk"></option>
+                <option value="Mikrobiologi"></option>
+                <option value="Funksjonsprøver"></option>
+            </datalist>
+        </div>
+        <button type="submit" class="btn btn-primary">Lagre</button>
+        <a asp-page="Tests" class="btn btn-outline-secondary">Tilbake</a>
+    </form>
+</div>
+
+<script>
+    document.getElementById('nyTypeSkjema').addEventListener('submit', e => {
+        e.preventDefault();
+        const melding = document.getElementById('melding');
+        melding.textContent = `«${navn.value}» ble lagt til i ${kategori.value}`;
+        melding.classList.remove('d-none');
+        e.target.reset();
+    });
+</script>
