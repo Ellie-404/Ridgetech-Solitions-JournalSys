@@ -64,8 +64,11 @@ builder.Services.AddAuthentication("Cookies")
     
 
 builder.Services.AddControllers();
-builder.Services.AddDbContext<JournalDbContext>(options => 
-    options.UseSqlite("Data source=journal.db"));
+
+var dbSti = builder.Configuration["JOURNAL_DB_PATH"] ?? "journal.db";
+
+builder.Services.AddDbContext<JournalDbContext>(options =>
+    options.UseSqlite($"Data Source={dbSti}"));
 
 builder.Services.AddScoped<JournalSys.Services.HistoryService>();
 

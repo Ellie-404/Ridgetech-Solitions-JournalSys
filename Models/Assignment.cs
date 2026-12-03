@@ -9,4 +9,5 @@ public class Assignment
     public DateTime Opprettet { get; set; } = DateTime.Now;
     public int? PatientId { get; set; }
     public Patient? Patient { get; set; }
+    public string Oppgavetekst { get; set; } = "";
 }

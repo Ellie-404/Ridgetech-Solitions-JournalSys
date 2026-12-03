@@ -8,6 +8,7 @@ namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("assignments")]
+[Authorize(Policy = "Klinikk")]
 public class AssignmentsController : ControllerBase
 {
     private readonly JournalDbContext _db;
@@ -24,6 +25,7 @@ public class AssignmentsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = "KunAdmin")]
     public async Task<Assignment> LagNy(Assignment oppgave)
     {
         _db.Assignments.Add(oppgave);
