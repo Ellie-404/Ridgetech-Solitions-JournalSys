@@ -1,0 +1,40 @@
+﻿@page
+@model JournalSys.Pages.Felles.UsersModel
+@{
+}
+
+<div class="container">
+    <h1 class="mb-4">Brukere</h1>
+    <div class="col-auto ms-auto">
+            <a asp-page="/Admin/NewUserForm" class="btn btn-primary">Ny bruker</a>
+    </div>
+    <hr />
+    <h1 class="mb-4">Leger</h1>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Navn</th>
+                    <th>status</th>
+                </tr>
+            </thead>
+            <tbody id="pasientRader">
+            </tbody>
+        </table>
+        <hr />
+    <h1 class="mb-4">Sekretærer</h1>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover">
+            <thead>
+                <tr>
+                    <th>Navn</th>
+                    <th>status</th>
+                </tr>
+            </thead>
+            <tbody id="pasientRader">
+            </tbody>
+        </table>
+    </div>
+
+
+</div>
