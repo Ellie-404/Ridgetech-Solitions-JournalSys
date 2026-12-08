@@ -18,12 +18,17 @@ public class AssignmentsController : ControllerBase
         _db = db;
     }
 
+    // GET /assignments
+    // Henter alle oppgaver, nyeste først. Bare for admin (lærer).
     [HttpGet]
+    [Authorize(Policy = "KunAdmin")]
     public async Task<List<Assignment>> HentAlle()
     {
         return await _db.Assignments.OrderByDescending(a => a.Opprettet).ToListAsync();
     }
 
+    // POST /assignments
+    // Oppretter en ny oppgave. Bare for admin (lærer).
     [HttpPost]
     [Authorize(Policy = "KunAdmin")]
     public async Task<Assignment> LagNy(Assignment oppgave)
@@ -33,7 +38,10 @@ public class AssignmentsController : ControllerBase
         return oppgave;
     }
 
+    // GET /assignments/{id}/submissions
+    // Henter alle besvarelser på en oppgave. Bare for admin (lærer).
     [HttpGet("{id}/submissions")]
+    [Authorize(Policy = "KunAdmin")]
     public async Task<List<Submission>> HentSvar(int id)
     {
         return await _db.Submissions
@@ -47,6 +55,9 @@ public class AssignmentsController : ControllerBase
         public List<int> BrukerIds { get; set; } = new();
     }
 
+    // POST /assignments/{id}/del
+    // Deler oppgaven med valgte elever. Hver elev får sin egen kopi av malpasienten.
+    // Bare for admin (lærer).
     [HttpPost("{id}/del")]
     [Authorize(Policy = "KunAdmin")]
     public async Task<ActionResult> Del(int id, DelMed del)
@@ -74,11 +85,24 @@ public class AssignmentsController : ControllerBase
             var kopi = new Patient
             {
                 Fornavn = mal.Fornavn,
+                Mellomnavn = mal.Mellomnavn,
                 Etternavn = mal.Etternavn,
                 Fodselsdato = mal.Fodselsdato,
-                Telefon = mal.Telefon,
                 Personnummer = mal.Personnummer,
+                Kjonn = mal.Kjonn,
                 Adresse = mal.Adresse,
+                PostNr = mal.PostNr,
+                Kommune = mal.Kommune,
+                Epost = mal.Epost,
+                Telefon = mal.Telefon,
+                Sivilstatus = mal.Sivilstatus,
+                Arbeidsgiver = mal.Arbeidsgiver,
+                Yrke = mal.Yrke,
+                Fastlege = mal.Fastlege,
+                Legekontor = mal.Legekontor,
+                Allergier = mal.Allergier,
+                Medisiner = mal.Medisiner,
+                TidligereSykdommer = mal.TidligereSykdommer,
                 Eier = elev.Brukernavn,
                 KopiAvId = mal.Id
             };
@@ -95,5 +119,24 @@ public class AssignmentsController : ControllerBase
 
         await _db.SaveChangesAsync();
         return Ok(new { delt = elever.Count });
+    }
+
+    // GET /assignments/mine
+    // Henter oppgavene som er delt med innlogget elev, med id til elevens egen pasientkopi.
+    [HttpGet("mine")]
+    public async Task<IActionResult> Mine()
+    {
+        var navn = User.Identity?.Name ?? "";
+        var mine = await _db.AssignmentRecipients
+            .Where(r => _db.Users.Any(u => u.Id == r.UserId && u.Brukernavn == navn))
+            .Select(r => new
+            {
+                oppgaveId = r.AssignmentId,
+                r.Assignment!.Tittel,
+                r.Assignment.Oppgavetekst,
+                pasientId = r.PatientKopiId
+            })
+            .ToListAsync();
+        return Ok(mine);
     }
 }
