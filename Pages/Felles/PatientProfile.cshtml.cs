@@ -1,18 +1,15 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-
-// MIDLERTIDIG: testdata til frontend. Erstattes med database når backend er klar.
 
 namespace JournalSys.Pages.Felles
 {
+    // Alt innhold hentes med JavaScript fra API-et. PageModel sender bare id-en videre til siden.
     public class PatientProfileModel : PageModel
     {
-        public TestPatient? Patient { get; set; }
+        public int Id { get; set; }
 
-        public IActionResult OnGet(int id)
+        public void OnGet(int id)
         {
-            Patient = TestData.Patients.FirstOrDefault(p => p.Id == id);
-            return Page();
+            Id = id;
         }
     }
 }

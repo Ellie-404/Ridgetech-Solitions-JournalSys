@@ -1,74 +1,128 @@
 ﻿@page
 @model JournalSys.Pages.Felles.PatientListModel
+@{
+    ViewData["Title"] = "Pasienter";
+}
 
 <div class="container">
-    <h1 class="mb-4">Pasientliste</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+        <h1 class="mb-0 me-auto">Pasienter</h1>
+        <a asp-page="/Felles/NewPatientForm" class="btn btn-primary">Ny pasient</a>
+    </div>
 
-    <form method="get" class="row g-2 mb-3">
-        <div class="col-md-4">
-            <input asp-for="Search" class="form-control" placeholder="Fødselsnummer...">
+    <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-6">
+            <input type="search" id="sok" class="form-control"
+                   placeholder="Søk på navn, personnummer eller telefon…" autocomplete="off">
         </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Søk</button>
-            <a asp-page="/Felles/PatientList" class="btn btn-outline-secondary">Nullstill</a>
-        </div>
-        <div class="col-auto ms-auto">
-            <a asp-page="/Felles/NewPatientForm" class="btn btn-primary">Ny pasient</a>
-        </div>
-    </form>
+        <div class="col-auto small text-muted" id="antall"></div>
+    </div>
+
+    <div id="feil" class="alert alert-danger d-none"></div>
 
     <div class="table-responsive">
-        <table class="table table-striped table-hover">
+        <table class="table table-hover align-middle">
             <thead>
                 <tr>
                     <th>Navn</th>
-                    <th>Fødselsnummer</th>
-                    <th>Fødselsdato</th>
+                    <th>Personnummer</th>
+                    <th>Født</th>
+                    <th>Telefon</th>
+                    <th>Fastlege</th>
                 </tr>
             </thead>
             <tbody id="pasientRader">
-                @foreach (var p in Model.Patients)
-                {
-                    <tr>
-                        <td><a asp-page="/Felles/PatientProfile" asp-route-id="@p.Id">@p.Name</a></td>
-                        <td>@p.Fnr</td>
-                        <td>@p.BirthDate.ToString("dd.MM.yyyy")</td>
-                    </tr>
-                }
-                @if (!Model.Patients.Any())
-                {
-                    <tr id="ingenPasienter"><td colspan="3" class="text-muted">Ingen pasienter funnet.</td></tr>
-                }
+                <tr><td colspan="5" class="text-muted">Laster pasienter…</td></tr>
             </tbody>
         </table>
     </div>
 </div>
 
-
-
 @section Scripts {
-    <script>
-        const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+<script>
+    // "/Felles/PatientProfile/0" -> "/Felles/PatientProfile/"
+    const PROFIL_URL = "@Url.Page("/Felles/PatientProfile", new { id = 0 })".replace(/0$/, "");
 
-        // samme søk som skjemaet: filtrer på fødselsnummer
-        const q = (new URLSearchParams(location.search).get('Search') ?? '').trim();
-        const lokale = (JSON.parse(localStorage.getItem('pasienter')) ?? [])
-            .filter(p => p.fnr.includes(q));
+    const sokFelt = document.getElementById("sok");
+    const tbody   = document.getElementById("pasientRader");
+    const antall  = document.getElementById("antall");
+    const feil    = document.getElementById("feil");
 
-        const profilBase = '@Url.Page("/Felles/PatientProfile", new { id = 0 })'.replace(/0$/, '');
-        const tbody = document.getElementById('pasientRader');
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-        lokale.forEach(p => {
-            const fodt = new Date(p.birthDate).toLocaleDateString('nb-NO',
-                { day: '2-digit', month: '2-digit', year: 'numeric' });
-            tbody.insertAdjacentHTML('beforeend', `
-                <tr>
-                    <td><a href="${profilBase}${p.id}">${esc(p.name)}</a></td>
-                    <td>${p.fnr}</td>
-                    <td>${fodt}</td>
-                </tr>`);
-        });
+    // "Nordmann, Kari Anne"
+    function listeNavn(p) {
+        const fornavn = [p.fornavn, p.mellomnavn].filter(Boolean).join(" ");
+        return [p.etternavn, fornavn].filter(Boolean).join(", ");
+    }
 
-        if (lokale.length) document.getElementById('ingenPasienter')?.remove();
-    </script>
+    // "01019012345" -> "010190 12345"
+    const pnr = s => (s && s.length === 11) ? `${s.slice(0, 6)} ${s.slice(6)}` : (s || "–");
+
+    function dato(iso) {
+        const d = new Date(iso);
+        return d.getFullYear() < 1900 ? "–" : d.toLocaleDateString("nb-NO");
+    }
+
+    function tegn(liste, q) {
+        liste.sort((a, b) => listeNavn(a).localeCompare(listeNavn(b), "no"));
+
+        if (liste.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted fst-italic">
+                ${q ? "Ingen treff." : "Ingen pasienter ennå."}</td></tr>`;
+        } else {
+            tbody.innerHTML = liste.map(p => `
+                <tr data-id="${p.id}" tabindex="0" style="cursor:pointer" title="Åpne pasientprofil">
+                    <td class="fw-semibold">${esc(listeNavn(p))}</td>
+                    <td>${esc(pnr(p.personnummer))}</td>
+                    <td>${dato(p.fodselsdato)}</td>
+                    <td>${esc(p.telefon) || "–"}</td>
+                    <td>${esc(p.fastlege) || "–"}</td>
+                </tr>`).join("");
+        }
+
+        antall.textContent = q
+            ? `${liste.length} treff${liste.length === 20 ? " (viser maks 20)" : ""}`
+            : `${liste.length} pasienter`;
+    }
+
+    // Holder styr på siste søk, så et tregt gammelt svar ikke overskriver et nytt
+    let sisteForesporsel = 0;
+
+    async function hentPasienter() {
+        const q = sokFelt.value.trim();
+        const nr = ++sisteForesporsel;
+        const url = q ? `/patients/sok?q=${encodeURIComponent(q)}` : "/patients";
+
+        try {
+            const res = await fetch(url);
+            if (res.status === 401) { window.location.href = "/Login"; return; }
+            if (!res.ok) throw new Error(`Serveren svarte ${res.status}`);
+            const liste = await res.json();
+            if (nr !== sisteForesporsel) return;
+            feil.classList.add("d-none");
+            tegn(liste, q);
+        } catch (err) {
+            feil.textContent = "Kunne ikke hente pasienter. " + err.message;
+            feil.classList.remove("d-none");
+        }
+    }
+
+    // Søk mens man skriver, men vent 250 ms etter siste tastetrykk
+    let ventetid;
+    sokFelt.addEventListener("input", () => {
+        clearTimeout(ventetid);
+        ventetid = setTimeout(hentPasienter, 250);
+    });
+
+    // Klikk / Enter på en rad -> profil
+    const apne = tr => { if (tr) window.location.href = PROFIL_URL + tr.dataset.id; };
+    tbody.addEventListener("click", e => apne(e.target.closest("tr[data-id]")));
+    tbody.addEventListener("keydown", e => {
+        if (e.key === "Enter") apne(e.target.closest("tr[data-id]"));
+    });
+
+    hentPasienter();
+</script>
 }
