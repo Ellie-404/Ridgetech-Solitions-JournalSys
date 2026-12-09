@@ -13,9 +13,9 @@
             <a asp-page="/Admin/NewUserForm" class="btn btn-primary">Ny bruker</a>
         </div>
     </div>
- 
+
     <hr />
- 
+
     <h2 class="mb-3">Leger</h2>
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle">
@@ -31,9 +31,9 @@
             <tbody id="legeRader"></tbody>
         </table>
     </div>
- 
+
     <hr />
- 
+
     <h2 class="mb-3">Sekretærer</h2>
     <div class="table-responsive">
         <table class="table table-striped table-hover align-middle">
@@ -50,45 +50,38 @@
         </table>
     </div>
 </div>
- 
+
 @section Scripts {
 <script>
-    const LAGRINGSNOKKEL = "brukere";
- 
-    function hentBrukere() {
-        try { return JSON.parse(localStorage.getItem(LAGRINGSNOKKEL)) || []; }
-        catch { return []; }
-    }
-    function lagreBrukere(liste) {
-        localStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(liste));
-    }
- 
+
+
     // Lager en <td> med tekst (textContent = trygt mot HTML i input)
     function celle(tekst) {
         const td = document.createElement("td");
         td.textContent = tekst;
         return td;
     }
- 
+
     function lagRad(b) {
+        const tr = document.createElement("tr");
         tr.dataset.brukerId = b.id;
         tr.tabIndex = 0;
         tr.style.cursor = "pointer";
         tr.title = "Klikk for å se profil";
-        const tr = document.createElement("tr");
+
         tr.appendChild(celle(`${b.fornavn} ${b.etternavn}`));
         tr.appendChild(celle(b.brukernavn));
         tr.appendChild(celle(b.epost));
- 
-        const aktiv = b.status === "Aktiv";
- 
+
+        const aktiv = b.aktiv;
+
         const statusTd = document.createElement("td");
         const badge = document.createElement("span");
         badge.className = "badge " + (aktiv ? "bg-success" : "bg-secondary");
-        badge.textContent = b.status;
+        badge.textContent = aktiv ? "Aktiv" : "Deaktivert";
         statusTd.appendChild(badge);
         tr.appendChild(statusTd);
- 
+
         const knappTd = document.createElement("td");
         knappTd.className = "text-end";
         const knapp = document.createElement("button");
@@ -96,12 +89,13 @@
         knapp.className = "btn btn-sm " + (aktiv ? "btn-outline-danger" : "btn-outline-success");
         knapp.textContent = aktiv ? "Deaktiver" : "Aktiver";
         knapp.dataset.id = b.id;
+        knapp.dataset.aktiv = aktiv;
         knappTd.appendChild(knapp);
         tr.appendChild(knappTd);
- 
+
         return tr;
     }
- 
+
     function fyllTabell(tbodyId, liste) {
         const tbody = document.getElementById(tbodyId);
         tbody.innerHTML = "";
@@ -114,8 +108,12 @@
             .forEach(b => tbody.appendChild(lagRad(b)));
     }
 
-    function tegnTabeller() {
-        const brukere = hentBrukere();
+    async function tegnTabeller() {
+        const svar = await fetch("/users");
+        if (svar.status === 401) { window.location.href = "/Login"; return; }
+        if (!svar.ok) { alert("Kunne ikke hente brukere."); return; }
+        const brukere = await svar.json();
+
         fyllTabell("legeRader",      brukere.filter(b => b.rolle === "Lege"));
         fyllTabell("sekretaerRader", brukere.filter(b => b.rolle === "Sekretaer"));
     }
@@ -129,18 +127,30 @@
     // Én lytter for hele siden:
     //  - klikk på Aktiver/Deaktiver-knappen -> bytt status
     //  - klikk ellers på raden -> åpne profil
-    document.addEventListener("click", (e) => {
+    const PROFIL_URL = "@Url.Page("/Admin/UserProfile")";
+
+    function gaTilProfil(id) {
+        window.location.href = PROFIL_URL + "?id=" + encodeURIComponent(id);
+    }
+
+    document.addEventListener("click", async (e) => {
+        // Aktiver/deaktiver-knappen
         const knapp = e.target.closest("button[data-id]");
         if (knapp) {
-            const brukere = fetch("/users");
-            const bruker = brukere.find(b => b.id === knapp.dataset.id);
-            if (!bruker) return;
-            bruker.status = bruker.status === "Aktiv" ? "Deaktivert" : "Aktiv";
-            lagreBrukere(brukere);
+            const erAktiv = knapp.dataset.aktiv === "true";
+            knapp.disabled = true;
+
+            const svar = await fetch(`/users/${knapp.dataset.id}/aktiv?aktiv=${!erAktiv}`, { method: "PUT" });
+            if (!svar.ok) {
+                alert(await svar.text());
+                knapp.disabled = false;
+                return;
+            }
             tegnTabeller();
             return; // ikke åpne profilen i tillegg
         }
 
+        // Klikk ellers på raden -> profil
         const rad = e.target.closest("tr[data-bruker-id]");
         if (rad) gaTilProfil(rad.dataset.brukerId);
     });
@@ -150,7 +160,13 @@
         const rad = e.target.closest?.("tr[data-bruker-id]");
         if (rad) gaTilProfil(rad.dataset.brukerId);
     });
- 
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const rad = e.target.closest?.("tr[data-bruker-id]");
+        if (rad) gaTilProfil(rad.dataset.brukerId);
+    });
+
     tegnTabeller();
 </script>
 }

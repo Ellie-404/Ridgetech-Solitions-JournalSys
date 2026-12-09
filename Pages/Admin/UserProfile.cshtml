@@ -20,7 +20,7 @@
 </style>
 
 <div class="container" style="max-width: 760px;">
-    <a asp-page="/Felles/Users" class="btn btn-link px-0 mb-2">&larr; Tilbake til brukere</a>
+    <a asp-page="/Admin/Users" class="btn btn-link px-0 mb-2">&larr; Tilbake til brukere</a>
 
     <!-- Laster / feil -->
     <p id="laster" class="text-muted">Laster bruker…</p>
@@ -58,13 +58,7 @@
                     <dd class="col-sm-8"><a id="infoEpost"></a></dd>
 
                     <dt class="col-sm-4">Rolle</dt>
-                    <dd class="col-sm-8" id="infoRolle"></dd>
-
-                    <dt class="col-sm-4">Opprettet</dt>
-                    <dd class="col-sm-8" id="infoOpprettet"></dd>
-
-                    <dt class="col-sm-4">Sist endret</dt>
-                    <dd class="col-sm-8 mb-0" id="infoEndret"></dd>
+                    <dd class="col-sm-8 mb-0" id="infoRolle"></dd>
                 </dl>
             </div>
         </div>
@@ -105,15 +99,7 @@
             if (res.status === 401) { window.location.href = "/Login"; return null; }
             if (res.ok) return await res.json();
         } catch { /* faller tilbake under */ }
-
-        // MIDLERTIDIG: så lenge Brukere-lista fortsatt bruker localStorage.
-        // Slett denne delen når alt går mot backend.
-        try {
-            const lokale = JSON.parse(localStorage.getItem("brukere")) || [];
-            return lokale.find(b => b.id === id) || null;
-        } catch {
-            return null;
-        }
+        return null;
     }
 
     // ---- Vis bruker ----
@@ -121,7 +107,7 @@
         const fulltNavn = `${b.fornavn ?? ""} ${b.etternavn ?? ""}`.trim() || b.brukernavn;
         const initialer = ((b.fornavn?.[0] ?? "") + (b.etternavn?.[0] ?? "")).toUpperCase()
                           || b.brukernavn[0].toUpperCase();
-        const aktiv = (b.status ?? "Aktiv") === "Aktiv";
+        const aktiv = b.aktiv;
 
         document.title = fulltNavn;
 
@@ -150,8 +136,6 @@
         }
 
         document.getElementById("infoRolle").textContent     = ROLLE_TEKST[b.rolle] ?? b.rolle;
-        document.getElementById("infoOpprettet").textContent = formaterDato(b.opprettet);
-        document.getElementById("infoEndret").textContent    = formaterDato(b.endret);
 
         document.getElementById("redigerKnapp").href =
             REDIGER_URL + "?id=" + encodeURIComponent(b.id);
