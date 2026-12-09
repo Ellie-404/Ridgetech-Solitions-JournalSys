@@ -95,11 +95,21 @@
     // ---- Hent bruker ----
     async function hentBruker(id) {
         try {
-            const res = await fetch(`/users/${encodeURIComponent(id)}`);
+            // 1. Prøv å hente én bruker
+            let res = await fetch(`/users/${encodeURIComponent(id)}`);
             if (res.status === 401) { window.location.href = "/Login"; return null; }
             if (res.ok) return await res.json();
-        } catch { /* faller tilbake under */ }
-        return null;
+            console.warn(`GET /users/${id} ga ${res.status}, prøver lista i stedet`);
+
+            // 2. Hent hele lista og finn brukeren
+            res = await fetch("/users");
+            if (!res.ok) { console.error(`GET /users ga ${res.status}`); return null; }
+            const alle = await res.json();
+            return alle.find(b => String(b.id) === id) ?? null;
+        } catch (err) {
+            console.error(err);
+            return null;
+        }
     }
 
     // ---- Vis bruker ----
