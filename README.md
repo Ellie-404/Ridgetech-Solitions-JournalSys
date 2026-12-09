@@ -5,16 +5,17 @@ Alle pasienter og leger er fiktive.
 
 ## Teknologi
 
-C# / ASP.NET Core (.NET 10)
-Razor Pages (frontend) og API-controllere (backend) i ett prosjekt
-SQLite-database (`journal.db`) via Entity Framework Core
+- C# / ASP.NET Core (.NET 10)
+- Razor Pages (frontend) og API-controllere (backend) i ett prosjekt
+- SQLite-database (`journal.db`) via Entity Framework Core
 
 ## Kom i gang lokalt
 
 Krever .NET 10 SDK.
 
 ```
-git clone [https://github.com/Ellie-404/Ridgetech-Solitions-JournalSys]
+git clone https://github.com/Ellie-404/Ridgetech-Solitions-JournalSys
+cd Ridgetech-Solitions-JournalSys
 dotnet run
 ```
 
@@ -28,14 +29,14 @@ Endrer du en modell, må `journal.db` slettes (vi bruker ikke migrations ennå).
 |------------|------------|---------|
 | admin      | Admin1234! | Admin   |
 | lege       | Lege1234!  | Lege    |
-| Sekretaer   | Sekr1234!  | Sekretaer|
+| Sekretaer   | Sekr1234! | Sekretaer|
 
 Disse lages bare når `ASPNETCORE_ENVIRONMENT=Development`.
 
 ## Roller
 
-** Lege ** og **Sekretaer**: lik tilgang til pasienter, timer, prøver, notater og historikk.
-** Admin ** (lærer): kan i tillegg lage oppgaver og rette besvarelser.
+**Lege** og **Sekretaer**: lik tilgang til pasienter, timer, prøver, notater og historikk.
+**Admin** (lærer): kan i tillegg lage oppgaver og rette besvarelser.
 
 ## Funksjoner
 
@@ -51,11 +52,13 @@ Prøveform: lærer lager oppgaver, elever leverer og lærer retter
 | Krav | Verdi |
 |------|-------|
 | Runtime | .NET 10 (ASP.NET Core) |
-| Database | SQLite, `journal.db` i mappen appen kjører fra. Må være skrivbar og på persistent volum |
+| `JOURNAL_DB_PATH` | Sti til SQLite-fila, f.eks. `/var/lib/journalsys/journal.db`. Standard er `journal.db` i mappen appen kjører fra. Må være skrivbar og ligge på persistent volum, utenfor repo-mappa |
 | `JOURNAL_ADMIN_PASSORD` | **Påkrevd.** Passord til brukeren `admin` ved første oppstart. Uten den lages ingen brukere |
 | `ASPNETCORE_URLS` | Porten appen lytter på, f.eks. `http://+:8080` |
 | `ASPNETCORE_ENVIRONMENT` | Skal **ikke** være `Development` på serveren |
 | HTTPS | Appen har HTTPS-redirect. [Beskriv reverse proxy/sertifikat] |
+
+Admin-brukeren lages bare hvis `Users`-tabellen er tom. Settes passordet etter at databasen allerede finnes, må `journal.db` slettes først.
 
 Start med tom database. Ingen andre eksterne tjenester trengs.
 
