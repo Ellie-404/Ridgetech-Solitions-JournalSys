@@ -40,12 +40,12 @@ Disse lages bare når `ASPNETCORE_ENVIRONMENT=Development`.
 
 ## Funksjoner
 
-Opprette, søke etter og generere tilfeldige pasienter.
-Timebestilling med sjekk av ledig lege, fargemerking og redigering
-Prøvekatalog og prøvesvar
-Legenotater
-Automatisk historikk
-Prøveform: lærer lager oppgaver, elever leverer og lærer retter
+- Opprette, søke etter pasienter.
+- Timebebok med valgt leges tilgjengelighet, fargemerking, notering og redigering
+- Prøvekatalog og prøvesvar, kunne legge til nye type prøver / prøvepakker
+- Legenotater
+- Automatisk historikk (ikke implementert)
+- Prøveform: lærer lager oppgaver, elever leverer og lærer retter (ikke implementert)
 
 ## Deployment
 
