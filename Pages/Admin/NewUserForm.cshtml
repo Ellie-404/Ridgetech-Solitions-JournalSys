@@ -5,7 +5,7 @@
 }
 
 <div class="container" style="max-width: 640px;">
-    <a asp-page="/Felles/Users" class="btn btn-link px-0 mb-2">&larr; Tilbake til brukere</a>
+    <a asp-page="/Admin/Users" class="btn btn-link px-0 mb-2">&larr; Tilbake til brukere</a>
     <h1 class="mb-4">Registrer ny bruker</h1>
     <div id="serverFeil" class="alert alert-danger d-none"></div>
     <form id="nyBrukerSkjema" novalidate>
@@ -80,7 +80,7 @@
         </fieldset>
 
         <div class="d-flex gap-2 justify-content-end">
-            <a asp-page="/Felles/Users" class="btn btn-outline-secondary">Avbryt</a>
+            <a asp-page="/Admin/Users" class="btn btn-outline-secondary col-md-2">Avbryt</a>
             <button type="submit" class="btn btn-primary" id="lagreKnapp">Opprett bruker</button>
         </div>
     </form>
