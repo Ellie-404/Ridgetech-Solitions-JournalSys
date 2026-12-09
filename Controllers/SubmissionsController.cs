@@ -8,6 +8,7 @@ namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("submissions")]
+[Authorize(Policy = "Klinikk")]
 public class SubmissionsController : ControllerBase
 {
     private readonly JournalDbContext _db;
