@@ -31,7 +31,7 @@ public class UsersController : ControllerBase
     {
         var brukere = await _db.Users
             .OrderBy(u => u.Brukernavn)
-            .Select(u => new { u.Id, u.Brukernavn, u.Rolle, u.Fornavn, u.Etternavn, u.Epost })
+            .Select(u => new { u.Id, u.Brukernavn, u.Rolle, u.Fornavn, u.Etternavn, u.Epost, u.Aktiv })
             .ToListAsync();
         return Ok(brukere);
     }
@@ -168,7 +168,23 @@ public class UsersController : ControllerBase
         await _db.SaveChangesAsync();
         return NoContent();
     }
-    
+
+    // PUT /users/{id}/aktiv?aktiv=true
+    // Aktiverer eller deaktiverer en bruker. Admin kan ikke deaktivere seg selv.
+    [HttpPut("{id}/aktiv")]
+    public async Task<IActionResult> SettAktiv(int id, bool aktiv)
+    {
+        var bruker = await _db.Users.FindAsync(id);
+        if (bruker == null) return NotFound();
+
+        if (bruker.Brukernavn == User.Identity?.Name)
+            return BadRequest("Du kan ikke deaktivere din egen bruker.");
+
+        bruker.Aktiv = aktiv;
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
     // DELETE /users/{id}
     // Sletter en bruker. Admin kan ikke slette seg selv.
     [HttpDelete("{id}")]

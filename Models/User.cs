@@ -9,4 +9,5 @@ public class User
     public string Fornavn { get; set; } = "";
     public string Etternavn { get; set; } = "";
     public string Epost { get; set; } = "";
+    public bool Aktiv { get; set; } = true;
 }
