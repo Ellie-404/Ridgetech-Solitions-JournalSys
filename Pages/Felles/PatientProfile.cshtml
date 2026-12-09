@@ -1,143 +1,510 @@
 ﻿@page "{id:int}"
 @model JournalSys.Pages.Felles.PatientProfileModel
 @{
+    ViewData["Title"] = "Pasient";
 }
-<div class="row g-2 mb-3">
-    <div class="container col-md">
-    <a asp-page="/Felles/PatientList" class="btn btn-primary">Tilbake til listen</a>
-    <h1 class="mt-3" id="pNavn">@Model.Patient?.Name</h1>
-    <p>Fødselsdato: <span id="pFodt">@Model.Patient?.BirthDate.ToString("dd.MM.yyyy")</span></p>
-    <p>Pasient-ID: <span id="pId">@Model.Patient?.Id</span></p>
-    </div>
 
-    <div class="col-md mt-3">
-        <div class="d-grid gap-2" style="max-width: 180px;">
-            <button class="btn btn-primary">Bestill time</button>
-            <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#bestillModal">Bestill prøve</button>
-            <button class="btn btn-primary">Pasient Historikk</button>
-            <button class="btn btn-primary">Pasient Notat</button>
-            <button class="btn btn-primary">Melding til lege</button>
+<style>
+    .profil-avatar {
+        width: 72px; height: 72px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.6rem; font-weight: 600; color: #fff;
+        background: #0d6efd; flex-shrink: 0;
+    }
+    .profil-info dt { font-weight: 500; color: #6c757d; }
+    .profil-info dd { margin-bottom: .5rem; }
+    .farge-prikk {
+        display: inline-block; width: 10px; height: 10px; border-radius: 50%;
+        margin-right: 6px; vertical-align: 0;
+    }
+    .historikk li { border-left: 3px solid #dee2e6; padding: 0 0 .9rem 1rem; position: relative; }
+    .historikk li::before {
+        content: ""; position: absolute; left: -7px; top: 4px;
+        width: 11px; height: 11px; border-radius: 50%; background: #0d6efd;
+    }
+    .notat-tekst { white-space: pre-wrap; }
+</style>
+
+<div class="container" style="max-width: 1000px;">
+    <a asp-page="/Felles/PatientList" class="btn btn-link px-0 mb-2">&larr; Tilbake til pasienter</a>
+
+    <p id="laster" class="text-muted">Laster pasient…</p>
+    <div id="feil" class="alert alert-warning d-none"></div>
+
+    <div id="profil" class="d-none">
+
+        <!-- ========== TOPP ========== -->
+        <div class="card mb-3">
+            <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                <div id="avatar" class="profil-avatar"></div>
+                <div class="flex-grow-1">
+                    <h1 class="h3 mb-1" id="navn"></h1>
+                    <div class="text-muted" id="undertittel"></div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <a id="bestillTimeKnapp" asp-page="/Felles/Timetable" class="btn btn-outline-primary">Bestill time</a>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#proveModal">Bestill prøve</button>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#notatModal">Nytt notat</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Allergier vises alltid øverst hvis de finnes -->
+        <div id="allergiVarsel" class="alert alert-danger d-none">
+            <strong>Allergier:</strong> <span id="allergiTekst"></span>
+        </div>
+
+        <!-- ========== FANER ========== -->
+        <ul class="nav nav-tabs mb-3" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#fane-oversikt" type="button">Oversikt</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#fane-timer" type="button">Timer <span class="badge bg-secondary" id="antTimer">0</span></button></li>
+            <li class="nav-item"><button class="nav-link" id="faneKnappProver" data-bs-toggle="tab" data-bs-target="#fane-prover" type="button">Prøver <span class="badge bg-secondary" id="antProver">0</span></button></li>
+            <li class="nav-item"><button class="nav-link" id="faneKnappNotater" data-bs-toggle="tab" data-bs-target="#fane-notater" type="button">Notater <span class="badge bg-secondary" id="antNotater">0</span></button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#fane-historikk" type="button">Historikk</button></li>
+        </ul>
+
+        <div class="tab-content">
+
+            <!-- OVERSIKT -->
+            <div class="tab-pane fade show active" id="fane-oversikt">
+                <div class="row g-3">
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header fw-semibold">Personalia</div>
+                            <div class="card-body"><dl class="row profil-info mb-0" id="infoPerson"></dl></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header fw-semibold">Kontakt</div>
+                            <div class="card-body"><dl class="row profil-info mb-0" id="infoKontakt"></dl></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header fw-semibold">Helse</div>
+                            <div class="card-body"><dl class="row profil-info mb-0" id="infoHelse"></dl></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header fw-semibold">Kommende timer</div>
+                            <ul class="list-group list-group-flush" id="kommendeKort"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TIMER -->
+            <div class="tab-pane fade" id="fane-timer">
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Tidspunkt</th><th>Lege</th><th>Årsak</th><th>Merking</th></tr></thead>
+                        <tbody id="timerRader"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PRØVER -->
+            <div class="tab-pane fade" id="fane-prover">
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead><tr><th>Prøve</th><th>Bestilt</th><th>Lege</th><th>Status</th><th>Svar</th></tr></thead>
+                        <tbody id="proverRader"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- NOTATER -->
+            <div class="tab-pane fade" id="fane-notater">
+                <div id="notatListe"></div>
+            </div>
+
+            <!-- HISTORIKK -->
+            <div class="tab-pane fade" id="fane-historikk">
+                <ul class="list-unstyled historikk ms-2" id="historikkListe"></ul>
+            </div>
         </div>
     </div>
 </div>
 
-<div class="container">
-    <h4>Bestilte prøver</h4>
-    <table class="table table-striped">
-        <thead>
-            <tr><th>Type</th><th>Dato</th><th>Bestilt av</th><th>Status</th></tr>
-        </thead>
-        <tbody id="bestillTabell"></tbody>
-    </table>
-</div>
-
-<div class="modal fade" id="bestillModal" tabindex="-1">
-    <div class="modal-dialog">
-        <form id="bestillSkjema" class="modal-content">
+<!-- ========== MODAL: BESTILL PRØVE ========== -->
+<div class="modal fade" id="proveModal" tabindex="-1" aria-labelledby="proveModalTittel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <form id="proveSkjema" class="modal-content" novalidate>
             <div class="modal-header">
-                <h5 class="modal-title">Bestill prøve til <span id="modalNavn">@Model.Patient?.Name</span></h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <h5 class="modal-title" id="proveModalTittel">Bestill prøve</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Lukk"></button>
             </div>
             <div class="modal-body">
-                <select id="bestillValg" class="form-select" required></select>
+                <div id="proveFeil" class="alert alert-danger d-none"></div>
+                <label for="proveLege" class="form-label">Rekvirerende lege</label>
+                <select id="proveLege" class="form-select mb-3" required></select>
+
+                <span class="form-label d-block">Prøver</span>
+                <div id="proveTyper" class="border rounded p-2" style="max-height: 260px; overflow-y: auto;"></div>
+                <div class="form-text">Du kan velge flere.</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Avbryt</button>
-                <button type="submit" class="btn btn-primary">Bestill</button>
+                <button type="submit" class="btn btn-primary" id="proveSendKnapp">Bestill</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ========== MODAL: NYTT NOTAT ========== -->
+<div class="modal fade" id="notatModal" tabindex="-1" aria-labelledby="notatModalTittel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form id="notatSkjema" class="modal-content" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title" id="notatModalTittel">Nytt legenotat</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Lukk"></button>
+            </div>
+            <div class="modal-body">
+                <div id="notatFeil" class="alert alert-danger d-none"></div>
+                <label for="notatLege" class="form-label">Lege</label>
+                <select id="notatLege" class="form-select mb-3" required></select>
+                <label for="notatTekst" class="form-label">Notat</label>
+                <textarea id="notatTekst" class="form-control" rows="8" required></textarea>
+                <div class="invalid-feedback">Notatet kan ikke være tomt.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Avbryt</button>
+                <button type="submit" class="btn btn-primary" id="notatSendKnapp">Lagre notat</button>
             </div>
         </form>
     </div>
 </div>
 
 @section Scripts {
-    <script>
-        const innloggetBruker = @Html.Raw(Json.Serialize(
-            (User.Identity?.Name ?? "Ukjent") + (User.IsInRole("Lege") ? " (Lege)" : "")));
-        const pasientId = @Model.RouteData.Values["id"];
-        const lokal = (JSON.parse(localStorage.getItem('pasienter')) ?? []).find(p => p.id === pasientId);
+<script>
+    const pasientId = @Model.Id;
 
-        let pasientNavn = @Html.Raw(Json.Serialize(Model.Patient?.Name));
-        if (lokal) {
-            pasientNavn = lokal.name;
-            document.getElementById('pNavn').textContent = lokal.name;
-            document.getElementById('modalNavn').textContent = lokal.name;
-            document.getElementById('pFodt').textContent = new Date(lokal.birthDate)
-                .toLocaleDateString('nb-NO', { day: '2-digit', month: '2-digit', year: 'numeric' });
-            document.getElementById('pId').textContent = lokal.id;
-        }
+    // ---------- Hjelpere ----------
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-        const typer = [
-            { navn: "Hemoglobin (Hb)", kategori: "Blodprøver" },
-            { navn: "CRP", kategori: "Blodprøver" },
-            { navn: "Blodsukker", kategori: "Blodprøver" },
-            { navn: "HbA1c", kategori: "Blodprøver" },
-            { navn: "Kolesterol", kategori: "Blodprøver" },
-            { navn: "Urinstix", kategori: "Urinprøver" },
-            { navn: "Urinkultur", kategori: "Urinprøver" },
-            { navn: "Røntgen", kategori: "Bildediagnostikk" },
-            { navn: "EKG", kategori: "Funksjonsprøver" },
-        ];
+    async function hentJson(url) {
+        const res = await fetch(url);
+        if (res.status === 401) { window.location.href = "/Login"; throw new Error("Ikke logget inn"); }
+        if (!res.ok) throw new Error(`${url} svarte ${res.status}`);
+        return res.json();
+    }
 
-        const standardPakker = [
-            { navn: "Diabetes-kontroll", beskrivelse: "Fast kontroll for diabetespasienter",
-              typer: ["Blodsukker", "HbA1c", "Kolesterol"] },
-        ];
-
-        const pakker = JSON.parse(localStorage.getItem('pakker')) ?? standardPakker;
-        const bestillinger = JSON.parse(localStorage.getItem('bestillinger')) ?? [];
-
-        const valg = document.getElementById('bestillValg');
-        const tabell = document.getElementById('bestillTabell');
-
-        function fyllValg() {
-            const kategorier = [...new Set(typer.map(t => t.kategori))];
-            valg.innerHTML =
-                '<option value="">Velg prøve eller pakke</option>' +
-                `<optgroup label="Prøvepakker">
-                    ${pakker.map(p => `<option value="pakke:${p.navn}">${p.navn}</option>`).join('')}
-                </optgroup>` +
-                kategorier.map(k => `
-                    <optgroup label="${k}">
-                        ${typer.filter(t => t.kategori === k)
-                            .map(t => `<option value="type:${t.navn}">${t.navn}</option>`).join('')}
-                    </optgroup>`).join('');
-        }
-
-        function visBestillinger() {
-            const mine = bestillinger.filter(b => b.pasientId === pasientId);
-            tabell.innerHTML = mine.length
-                ? mine.map(b => `
-                    <tr>
-                        <td>${b.type}</td><td>${b.dato}</td>
-                        <td>${b.bestiltAv ?? '–'}</td>
-                        <td><span class="badge ${b.status === 'Svar klart' ? 'bg-success' : 'bg-warning text-dark'}">${b.status}</span></td>
-                    </tr>`).join('')
-                : '<tr><td colspan="4" class="text-muted">Ingen prøver bestilt</td></tr>';
-        }
-
-        document.getElementById('bestillSkjema').addEventListener('submit', e => {
-            e.preventDefault();
-            const [slag, navn] = valg.value.split(':');
-            const liste = slag === 'pakke'
-                ? pakker.find(p => p.navn === navn).typer
-                : [navn];
-
-            const dato = new Date().toLocaleDateString('nb-NO');
-            
-
-            liste.forEach(t => bestillinger.unshift({
-                id: Date.now() + '-' + Math.random().toString(36).slice(2),
-                pasientId, pasientNavn, type: t, dato, status: "Bestilt",
-                bestiltAv: innloggetBruker
-            }));
-
-            localStorage.setItem('bestillinger', JSON.stringify(bestillinger));
-            visBestillinger();
-            e.target.reset();
-            bootstrap.Modal.getInstance(document.getElementById('bestillModal')).hide();
+    async function sendJson(url, data) {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
         });
+        if (res.status === 401) { window.location.href = "/Login"; throw new Error("Ikke logget inn"); }
+        if (!res.ok) throw new Error((await res.text()) || `Serveren svarte ${res.status}`);
+        return res.json();
+    }
 
-        fyllValg();
-        visBestillinger();
-    </script>
+    const gyldigDato = iso => iso && new Date(iso).getFullYear() > 1900;
+    const dato = iso => gyldigDato(iso) ? new Date(iso).toLocaleDateString("nb-NO") : "–";
+    const datoTid = iso => gyldigDato(iso)
+        ? new Date(iso).toLocaleString("nb-NO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+        : "–";
+
+    function alder(iso) {
+        if (!gyldigDato(iso)) return null;
+        const f = new Date(iso), n = new Date();
+        let a = n.getFullYear() - f.getFullYear();
+        if (n < new Date(n.getFullYear(), f.getMonth(), f.getDate())) a--;
+        return a;
+    }
+
+    const pnr = s => (s && s.length === 11) ? `${s.slice(0, 6)} ${s.slice(6)}` : (s || "–");
+    const legeNavn = d => d ? `Dr. ${d.fornavn} ${d.etternavn}`.trim() : "–";
+
+    // Bygger <dt>/<dd>-par. Tomme felt vises som "–"
+    const infoRader = par => par.map(([navn, verdi]) =>
+        `<dt class="col-sm-5">${navn}</dt><dd class="col-sm-7">${esc(verdi) || "–"}</dd>`).join("");
+
+    // Farge-feltet på timer
+    const FARGER = {
+        Gronn: { tekst: "Grønn", hex: "#198754" },
+        Gul:   { tekst: "Gul",   hex: "#ffc107" },
+        Rod:   { tekst: "Rød",   hex: "#dc3545" }
+    };
+
+    const tomRad = (kolonner, tekst) =>
+        `<tr><td colspan="${kolonner}" class="text-muted fst-italic">${tekst}</td></tr>`;
+
+    function visFeil(tekst) {
+        document.getElementById("laster").classList.add("d-none");
+        const feil = document.getElementById("feil");
+        feil.textContent = tekst;
+        feil.classList.remove("d-none");
+    }
+
+    // ---------- Pasientinfo ----------
+    function visPasient(p) {
+        const fulltNavn = [p.fornavn, p.mellomnavn, p.etternavn].filter(Boolean).join(" ");
+        const a = alder(p.fodselsdato);
+
+        document.title = fulltNavn;
+        document.getElementById("avatar").textContent =
+            ((p.fornavn?.[0] ?? "") + (p.etternavn?.[0] ?? "")).toUpperCase();
+        document.getElementById("navn").textContent = fulltNavn;
+        document.getElementById("undertittel").textContent =
+            [pnr(p.personnummer), a !== null ? `${a} år` : null, p.kjonn].filter(Boolean).join(" · ");
+
+        if (p.allergier?.trim()) {
+            document.getElementById("allergiTekst").textContent = p.allergier;
+            document.getElementById("allergiVarsel").classList.remove("d-none");
+        }
+
+        document.getElementById("infoPerson").innerHTML = infoRader([
+            ["Fødselsdato", dato(p.fodselsdato)],
+            ["Personnummer", pnr(p.personnummer)],
+            ["Kjønn", p.kjonn],
+            ["Sivilstatus", p.sivilstatus],
+            ["Yrke", p.yrke],
+            ["Arbeidsgiver", p.arbeidsgiver]
+        ]);
+
+        document.getElementById("infoKontakt").innerHTML = infoRader([
+            ["Telefon", p.telefon],
+            ["E-post", p.epost],
+            ["Adresse", p.adresse],
+            ["Postnr. / kommune", [p.postNr, p.kommune].filter(Boolean).join(" ")]
+        ]);
+
+        document.getElementById("infoHelse").innerHTML = infoRader([
+            ["Fastlege", p.fastlege],
+            ["Legekontor", p.legekontor],
+            ["Allergier", p.allergier],
+            ["Medisiner", p.medisiner],
+            ["Tidligere sykdommer", p.tidligereSykdommer]
+        ]);
+
+        document.getElementById("laster").classList.add("d-none");
+        document.getElementById("profil").classList.remove("d-none");
+    }
+
+    // ---------- Timer ----------
+    function visTimer(timer) {
+        timer.sort((a, b) => new Date(b.tidspunkt) - new Date(a.tidspunkt));
+        document.getElementById("antTimer").textContent = timer.length;
+
+        const naa = new Date();
+        const rad = t => {
+            const f = FARGER[t.farge] ?? { tekst: t.farge || "–", hex: "#adb5bd" };
+            const tidligere = new Date(t.tidspunkt) < naa;
+            return `<tr class="${tidligere ? "text-muted" : ""}">
+                <td class="fw-semibold">${datoTid(t.tidspunkt)}</td>
+                <td>${esc(legeNavn(t.doctor))}</td>
+                <td>${esc(t.arsak) || "–"}</td>
+                <td><span class="farge-prikk" style="background:${f.hex}"></span>${esc(f.tekst)}</td>
+            </tr>`;
+        };
+
+        document.getElementById("timerRader").innerHTML =
+            timer.length ? timer.map(rad).join("") : tomRad(4, "Ingen timer registrert.");
+
+        // Kort på Oversikt: de neste tre timene
+        const kommende = timer
+            .filter(t => new Date(t.tidspunkt) >= naa)
+            .sort((a, b) => new Date(a.tidspunkt) - new Date(b.tidspunkt))
+            .slice(0, 3);
+
+        document.getElementById("kommendeKort").innerHTML = kommende.length
+            ? kommende.map(t => `<li class="list-group-item">
+                    <div class="fw-semibold">${datoTid(t.tidspunkt)}</div>
+                    <div class="small text-muted">${esc(legeNavn(t.doctor))} · ${esc(t.arsak) || "Ingen årsak oppgitt"}</div>
+                </li>`).join("")
+            : `<li class="list-group-item text-muted fst-italic">Ingen kommende timer.</li>`;
+    }
+
+    // ---------- Prøver ----------
+    function visProver(prover) {
+        prover.sort((a, b) => new Date(b.bestiltTidspunkt) - new Date(a.bestiltTidspunkt));
+        document.getElementById("antProver").textContent = prover.length;
+
+        document.getElementById("proverRader").innerHTML = prover.length
+            ? prover.map(t => `<tr>
+                    <td class="fw-semibold">${esc(t.type)}</td>
+                    <td>${datoTid(t.bestiltTidspunkt)}</td>
+                    <td>${esc(legeNavn(t.doctor))}</td>
+                    <td>${t.resultat
+                        ? '<span class="badge bg-success">Svar klart</span>'
+                        : '<span class="badge bg-warning text-dark">Venter på svar</span>'}</td>
+                    <td>${t.resultat ? esc(t.resultat.svar) : "–"}</td>
+                </tr>`).join("")
+            : tomRad(5, "Ingen prøver bestilt.");
+    }
+
+    // ---------- Notater ----------
+    function visNotater(notater) {
+        document.getElementById("antNotater").textContent = notater.length;
+        document.getElementById("notatListe").innerHTML = notater.length
+            ? notater.map(n => `<div class="card mb-2">
+                    <div class="card-header small d-flex justify-content-between">
+                        <span class="fw-semibold">${esc(legeNavn(n.doctor))}</span>
+                        <span class="text-muted">${datoTid(n.opprettet)}</span>
+                    </div>
+                    <div class="card-body notat-tekst">${esc(n.tekst)}</div>
+                </div>`).join("")
+            : `<p class="text-muted fst-italic">Ingen notater ennå.</p>`;
+    }
+
+    // ---------- Historikk ----------
+    function visHistorikk(liste) {
+        document.getElementById("historikkListe").innerHTML = liste.length
+            ? liste.map(h => `<li>
+                    <div class="small text-muted">${datoTid(h.tidspunkt)}${h.bruker ? " · " + esc(h.bruker) : ""}</div>
+                    <div class="fw-semibold">${esc(h.handling)}</div>
+                    <div>${esc(h.beskrivelse)}</div>
+                </li>`).join("")
+            : `<li class="text-muted fst-italic border-0">Ingen historikk ennå.</li>`;
+    }
+
+    // ---------- Lasting ----------
+    // Hver del lastes for seg, så én feil ikke stopper resten av siden
+    async function last(url, filter, vis, feilMal) {
+        try {
+            let data = await hentJson(url);
+            if (filter) data = data.filter(filter);
+            vis(data);
+        } catch (err) {
+            console.error(err);
+            feilMal(`Kunne ikke hente: ${err.message}`);
+        }
+    }
+
+    const lastTimer = () => last("/appointments", t => t.patientId === pasientId, visTimer,
+        m => document.getElementById("timerRader").innerHTML = tomRad(4, esc(m)));
+    const lastProver = () => last("/labtests", t => t.patientId === pasientId, visProver,
+        m => document.getElementById("proverRader").innerHTML = tomRad(5, esc(m)));
+    const lastNotater = () => last(`/notes/patient/${pasientId}`, null, visNotater,
+        m => document.getElementById("notatListe").innerHTML = `<p class="text-danger">${esc(m)}</p>`);
+    const lastHistorikk = () => last(`/history/patient/${pasientId}`, null, visHistorikk,
+        m => document.getElementById("historikkListe").innerHTML = `<li class="text-danger border-0">${esc(m)}</li>`);
+
+    // ---------- Modaler: leger og prøvetyper ----------
+    let leger = [];
+    let proveTyper = [];
+
+    function fyllLegeValg(select) {
+        select.innerHTML = leger.length
+            ? `<option value="">Velg lege</option>` +
+              leger.map(l => `<option value="${l.id}">${esc(legeNavn(l))}${l.spesialitet ? " – " + esc(l.spesialitet) : ""}</option>`).join("")
+            : `<option value="">Ingen leger registrert</option>`;
+    }
+
+    async function lastValg() {
+        try {
+            [leger, proveTyper] = await Promise.all([hentJson("/doctors"), hentJson("/labtesttypes")]);
+        } catch (err) {
+            console.error(err);
+        }
+        fyllLegeValg(document.getElementById("proveLege"));
+        fyllLegeValg(document.getElementById("notatLege"));
+
+        document.getElementById("proveTyper").innerHTML = proveTyper.length
+            ? proveTyper.map(t => `<div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="${t.id}" id="type${t.id}">
+                    <label class="form-check-label" for="type${t.id}">
+                        ${esc(t.navn)}${t.beskrivelse ? ` <span class="text-muted small">– ${esc(t.beskrivelse)}</span>` : ""}
+                    </label>
+                </div>`).join("")
+            : `<span class="text-muted">Ingen prøvetyper registrert.</span>`;
+    }
+
+    function visModalFeil(id, tekst) {
+        const el = document.getElementById(id);
+        el.textContent = tekst;
+        el.classList.toggle("d-none", !tekst);
+    }
+
+    const visFane = knappId => bootstrap.Tab.getOrCreateInstance(document.getElementById(knappId)).show();
+
+    // Bestill prøve(r): én POST per valgt prøvetype
+    document.getElementById("proveSkjema").addEventListener("submit", async e => {
+        e.preventDefault();
+        const doctorId = Number(document.getElementById("proveLege").value);
+        const valgte = [...document.querySelectorAll("#proveTyper input:checked")]
+            .map(cb => proveTyper.find(t => t.id === Number(cb.value)));
+
+        if (!doctorId) return visModalFeil("proveFeil", "Velg rekvirerende lege.");
+        if (!valgte.length) return visModalFeil("proveFeil", "Velg minst én prøve.");
+        visModalFeil("proveFeil", "");
+
+        const knapp = document.getElementById("proveSendKnapp");
+        knapp.disabled = true;
+        try {
+            for (const type of valgte) {
+                await sendJson("/labtests", {
+                    type: type.navn,
+                    labTestTypeId: type.id,
+                    patientId: pasientId,
+                    doctorId
+                });
+            }
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById("proveModal")).hide();
+            await Promise.all([lastProver(), lastHistorikk()]);
+            visFane("faneKnappProver");
+        } catch (err) {
+            visModalFeil("proveFeil", err.message);
+        } finally {
+            knapp.disabled = false;
+        }
+    });
+
+    // Nytt notat
+    document.getElementById("notatSkjema").addEventListener("submit", async e => {
+        e.preventDefault();
+        const doctorId = Number(document.getElementById("notatLege").value);
+        const tekstFelt = document.getElementById("notatTekst");
+        const tekst = tekstFelt.value.trim();
+
+        tekstFelt.classList.toggle("is-invalid", !tekst);
+        if (!doctorId) return visModalFeil("notatFeil", "Velg lege.");
+        if (!tekst) return visModalFeil("notatFeil", "");
+        visModalFeil("notatFeil", "");
+
+        const knapp = document.getElementById("notatSendKnapp");
+        knapp.disabled = true;
+        try {
+            await sendJson("/notes", { patientId: pasientId, doctorId, tekst });
+            e.target.reset();
+            bootstrap.Modal.getInstance(document.getElementById("notatModal")).hide();
+            await Promise.all([lastNotater(), lastHistorikk()]);
+            visFane("faneKnappNotater");
+        } catch (err) {
+            visModalFeil("notatFeil", err.message);
+        } finally {
+            knapp.disabled = false;
+        }
+    });
+
+    document.getElementById("notatTekst").addEventListener("input", e =>
+        e.target.classList.remove("is-invalid"));
+
+    // ---------- Start ----------
+    (async () => {
+        let pasient;
+        try {
+            const res = await fetch(`/patients/${pasientId}`);
+            if (res.status === 401) { window.location.href = "/Login"; return; }
+            if (res.status === 404) return visFeil("Fant ikke pasienten, eller du har ikke tilgang til den.");
+            if (!res.ok) return visFeil(`Kunne ikke hente pasienten (${res.status}).`);
+            pasient = await res.json();
+        } catch {
+            return visFeil("Fikk ikke kontakt med serveren.");
+        }
+
+        visPasient(pasient);
+        lastTimer();
+        lastProver();
+        lastNotater();
+        lastHistorikk();
+        lastValg();
+    })();
+</script>
 }
