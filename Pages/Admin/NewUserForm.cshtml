@@ -1,16 +1,208 @@
 ﻿@page
 @model JournalSys.Pages.Felles.NewUserFormModel
 @{
+    ViewData["Title"] = "Ny bruker";
 }
 
-<div>
+<div class="container" style="max-width: 640px;">
+    <a asp-page="/Felles/Users" class="btn btn-link px-0 mb-2">&larr; Tilbake til brukere</a>
     <h1 class="mb-4">Registrer ny bruker</h1>
+
+    <form id="nyBrukerSkjema" novalidate>
+
+        <!-- ROLLE -->
+        <fieldset class="mb-4">
+            <legend class="fs-5">Rolle</legend>
+            <div class="btn-group w-100" role="group" aria-label="Velg rolle">
+                <input type="radio" class="btn-check" name="rolle" id="rolleLege" value="Lege" autocomplete="off">
+                <label class="btn btn-outline-primary" for="rolleLege">Lege</label>
+
+                <input type="radio" class="btn-check" name="rolle" id="rolleSekretaer" value="Sekretær" autocomplete="off">
+                <label class="btn btn-outline-primary" for="rolleSekretaer">Sekretær</label>
+            </div>
+            <div id="rolleFeil" class="text-danger small mt-1 d-none">Velg en rolle.</div>
+        </fieldset>
+
+        <!-- PERSONINFO -->
+        <fieldset class="mb-4">
+            <legend class="fs-5">Personinfo</legend>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label for="fornavn" class="form-label">Fornavn</label>
+                    <input type="text" class="form-control" id="fornavn" required>
+                    <div class="invalid-feedback">Skriv inn fornavn.</div>
+                </div>
+                <div class="col-sm-6">
+                    <label for="etternavn" class="form-label">Etternavn</label>
+                    <input type="text" class="form-control" id="etternavn" required>
+                    <div class="invalid-feedback">Skriv inn etternavn.</div>
+                </div>
+                <div class="col-12">
+                    <label for="epost" class="form-label">E-post</label>
+                    <input type="email" class="form-control" id="epost" required>
+                    <div class="invalid-feedback">Skriv inn en gyldig e-postadresse.</div>
+                </div>
+            </div>
+        </fieldset>
+
+        <!-- INNLOGGING -->
+        <fieldset class="mb-4">
+            <legend class="fs-5">Innlogging</legend>
+            <div class="mb-3">
+                <label for="brukernavn" class="form-label">Brukernavn</label>
+                <input type="text" class="form-control" id="brukernavn" autocomplete="off" required>
+                <div class="form-text">Minst 3 tegn. Bare bokstaver, tall, punktum og understrek.</div>
+                <div class="invalid-feedback" id="brukernavnFeil">Ugyldig brukernavn.</div>
+            </div>
+
+            <div class="mb-2">
+                <label for="passord" class="form-label">Passord</label>
+                <div class="input-group has-validation">
+                    <input type="password" class="form-control" id="passord" autocomplete="new-password" required>
+                    <button class="btn btn-outline-secondary" type="button" id="visPassord">Vis</button>
+                    <div class="invalid-feedback">Passordet oppfyller ikke kravene.</div>
+                </div>
+            </div>
+
+            <!-- Live sjekkliste for passordkrav -->
+            <ul class="list-unstyled small mb-3" id="passordKrav">
+                <li data-krav="lengde" class="text-muted"><span class="ikon">○</span> Minst 8 tegn</li>
+                <li data-krav="stor" class="text-muted"><span class="ikon">○</span> Minst én stor bokstav</li>
+                <li data-krav="liten" class="text-muted"><span class="ikon">○</span> Minst én liten bokstav</li>
+                <li data-krav="tall" class="text-muted"><span class="ikon">○</span> Minst ett tall</li>
+            </ul>
+
+            <div class="mb-3">
+                <label for="bekreftPassord" class="form-label">Bekreft passord</label>
+                <input type="password" class="form-control" id="bekreftPassord" autocomplete="new-password" required>
+                <div class="invalid-feedback">Passordene er ikke like.</div>
+            </div>
+        </fieldset>
+
+        <div class="d-flex gap-2 justify-content-end">
+            <a asp-page="/Felles/Users" class="btn btn-outline-secondary">Avbryt</a>
+            <button type="submit" class="btn btn-primary">Opprett bruker</button>
+        </div>
+    </form>
 </div>
 
-<ul>
-    <li>Rolle : knyttet til adgang</li>
-    <li>Navn</li>
-    <li>E-post</li>
-    <li>Loginn info: Brukernavn & Passord</li>
-    <li>Passord må være minst 8 tegn, med minst en stor bokstav, en liten bokstav og et tall</li>
-</ul>
+@section Scripts {
+<script>
+    // ---- Felles lagring (samme nøkkel som Users-siden) ----
+    const LAGRINGSNOKKEL = "brukere";
+
+    function hentBrukere() {
+        try { return JSON.parse(localStorage.getItem(LAGRINGSNOKKEL)) || []; }
+        catch { return []; }
+    }
+    function lagreBrukere(liste) {
+        localStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(liste));
+    }
+
+    // ---- Passordkrav ----
+    const krav = {
+        lengde: p => p.length >= 8,
+        stor:   p => /[A-ZÆØÅ]/.test(p),
+        liten:  p => /[a-zæøå]/.test(p),
+        tall:   p => /\d/.test(p)
+    };
+
+    function passordErGyldig(p) {
+        return Object.values(krav).every(sjekk => sjekk(p));
+    }
+
+    const skjema         = document.getElementById("nyBrukerSkjema");
+    const fornavn        = document.getElementById("fornavn");
+    const etternavn      = document.getElementById("etternavn");
+    const epost          = document.getElementById("epost");
+    const brukernavn     = document.getElementById("brukernavn");
+    const brukernavnFeil = document.getElementById("brukernavnFeil");
+    const passord        = document.getElementById("passord");
+    const bekreftPassord = document.getElementById("bekreftPassord");
+    const rolleFeil      = document.getElementById("rolleFeil");
+
+    // Oppdater sjekklista mens man skriver
+    passord.addEventListener("input", () => {
+        document.querySelectorAll("#passordKrav li").forEach(li => {
+            const ok = krav[li.dataset.krav](passord.value);
+            li.classList.toggle("text-success", ok);
+            li.classList.toggle("text-muted", !ok);
+            li.querySelector(".ikon").textContent = ok ? "✓" : "○";
+        });
+    });
+
+    // Vis/skjul passord
+    document.getElementById("visPassord").addEventListener("click", (e) => {
+        const skjult = passord.type === "password";
+        passord.type = skjult ? "text" : "password";
+        bekreftPassord.type = passord.type;
+        e.target.textContent = skjult ? "Skjul" : "Vis";
+    });
+
+    // Fjern rød markering når man begynner å rette
+    skjema.querySelectorAll("input").forEach(inp =>
+        inp.addEventListener("input", () => inp.classList.remove("is-invalid"))
+    );
+    skjema.querySelectorAll("input[name=rolle]").forEach(r =>
+        r.addEventListener("change", () => rolleFeil.classList.add("d-none"))
+    );
+
+    function markerFeil(felt, erFeil) {
+        felt.classList.toggle("is-invalid", erFeil);
+        return !erFeil;
+    }
+
+    // ---- Innsending ----
+    skjema.addEventListener("submit", (e) => {
+        e.preventDefault();
+        let gyldig = true;
+
+        const valgtRolle = skjema.querySelector("input[name=rolle]:checked");
+        if (!valgtRolle) {
+            rolleFeil.classList.remove("d-none");
+            gyldig = false;
+        }
+
+        gyldig = markerFeil(fornavn,   fornavn.value.trim()   === "") && gyldig;
+        gyldig = markerFeil(etternavn, etternavn.value.trim() === "") && gyldig;
+        gyldig = markerFeil(epost,     !epost.checkValidity() || epost.value.trim() === "") && gyldig;
+
+        // Brukernavn: format + må være unikt
+        const bn = brukernavn.value.trim();
+        const brukere = hentBrukere();
+        let bnFeil = "";
+        if (!/^[A-Za-z0-9._]{3,}$/.test(bn)) {
+            bnFeil = "Minst 3 tegn. Bare bokstaver, tall, punktum og understrek.";
+        } else if (brukere.some(b => b.brukernavn.toLowerCase() === bn.toLowerCase())) {
+            bnFeil = "Brukernavnet er allerede i bruk.";
+        }
+        brukernavnFeil.textContent = bnFeil;
+        gyldig = markerFeil(brukernavn, bnFeil !== "") && gyldig;
+
+        gyldig = markerFeil(passord, !passordErGyldig(passord.value)) && gyldig;
+        gyldig = markerFeil(bekreftPassord,
+                            bekreftPassord.value === "" || bekreftPassord.value !== passord.value) && gyldig;
+
+        if (!gyldig) {
+            skjema.querySelector(".is-invalid")?.focus();
+            return;
+        }
+
+        // MOCKUP: passordet lagres IKKE i localStorage.
+        // I ekte versjon sendes det til backend som hasher det.
+        brukere.push({
+            id: Date.now().toString(),
+            rolle: valgtRolle.value,
+            fornavn: fornavn.value.trim(),
+            etternavn: etternavn.value.trim(),
+            epost: epost.value.trim(),
+            brukernavn: bn,
+            status: "Aktiv",
+            opprettet: new Date().toISOString()
+        });
+        lagreBrukere(brukere);
+
+        window.location.href = "@Url.Page("/Felles/Users")";
+    });
+</script>
+}

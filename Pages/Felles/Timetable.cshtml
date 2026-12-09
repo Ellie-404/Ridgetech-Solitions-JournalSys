@@ -1,36 +1,408 @@
 ﻿@page
 @model JournalSys.Pages.Felles.TimetableModel
 @{
+    ViewData["Title"] = "Timetabell";
 }
 
+<style>
+    /* Farger per type time. --bs-table-bg funker i både Bootstrap 5.1 og 5.3 */
+    tr.tt-ledig  { --bs-table-bg: #ffffff; }
+    tr.tt-vanlig { --bs-table-bg: #e7f1ff; }
+    tr.tt-haster { --bs-table-bg: #fde2e4; }
+
+    /* Fargestripe til venstre så man ser typen raskt */
+    tr.tt-ledig  > td:first-child { border-left: 6px solid #ced4da; }
+    tr.tt-vanlig > td:first-child { border-left: 6px solid #0d6efd; }
+    tr.tt-haster > td:first-child { border-left: 6px solid #dc3545; }
+
+    #timetabell tbody tr { cursor: pointer; }
+
+    .tt-notat { max-width: 420px; }
+
+    .tt-forklaring span.boks {
+        display: inline-block; width: 14px; height: 14px;
+        border-radius: 3px; vertical-align: -2px; margin-right: 4px;
+    }
+</style>
 
 <div class="container">
     <h1 class="mb-4">Timetabell</h1>
 
-    <table class="table">
-        <select class="form-select" aria-label="Default select example">
-            <option selected>Velg lege</option>
-            <option value="1">Dr.Hansen</option>
-            <option value="2">Bjarte Bjartleif</option>
-            <option value="3">Tester Turid</option>
-        </select>
-        <br>
-        <thead>
-            <tr>
-                <th>Tid</th>
-                <th>Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var t in Model.Tidspunkt)
-            {
-                var booket = Model.Booket.Contains(t);
-                <tr class="@(booket ? "table-danger" : "table-success")">
-                    <td>@t.ToString("HH:mm")</td>
-                    <td>@(booket ? "Booket" : "Ledig")</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <!-- VALG: lege + dato -->
+    <div class="row g-3 align-items-end mb-3">
+        <div class="col-md-4">
+            <label for="velgLege" class="form-label">Lege</label>
+            <select id="velgLege" class="form-select"></select>
+        </div>
+        <div class="col-md-5">
+            <label for="velgDato" class="form-label">Dato</label>
+            <div class="input-group">
+                <button class="btn btn-outline-secondary" type="button" id="forrigeDag" aria-label="Forrige dag">&lsaquo;</button>
+                <input type="date" id="velgDato" class="form-control">
+                <button class="btn btn-outline-secondary" type="button" id="nesteDag" aria-label="Neste dag">&rsaquo;</button>
+                <button class="btn btn-outline-secondary" type="button" id="iDag">I dag</button>
+            </div>
+        </div>
+        <div class="col-md-3 text-md-end small tt-forklaring">
+            <span class="me-2"><span class="boks" style="background:#ced4da"></span>Ledig</span>
+            <span class="me-2"><span class="boks" style="background:#0d6efd"></span>Vanlig</span>
+            <span><span class="boks" style="background:#dc3545"></span>Haster</span>
+        </div>
+    </div>
+
+    <p id="ingenLege" class="text-muted fst-italic">Velg en lege for å se timene.</p>
+
+    <div id="tabellWrap" class="d-none">
+        <p id="oppsummering" class="small text-muted mb-2"></p>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle" id="timetabell">
+                <thead>
+                    <tr>
+                        <th style="width: 90px;">Tid</th>
+                        <th style="width: 25%;">Pasient</th>
+                        <th>Årsak / notat</th>
+                        <th style="width: 110px;">Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Model.Tidspunkt)
+                    {
+                        <tr data-tid="@t.ToString("HH:mm")" tabindex="0">
+                            <td class="fw-semibold">@t.ToString("HH:mm")</td>
+                            <td class="tt-pasient"></td>
+                            <td class="tt-arsak"></td>
+                            <td class="tt-type"></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
 
+<!-- MODAL: book / se / endre time -->
+<div class="modal fade" id="timeModal" tabindex="-1" aria-labelledby="timeModalTittel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="timeSkjema" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="timeModalTittel">Ny time</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Lukk"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted small mb-3" id="timeInfo"></p>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-7">
+                            <label for="pasientNavn" class="form-label">Pasient</label>
+                            <input type="text" class="form-control" id="pasientNavn" required>
+                            <div class="invalid-feedback">Skriv inn pasientens navn.</div>
+                        </div>
+                        <div class="col-sm-5">
+                            <label for="pasientFodt" class="form-label">Fødselsdato</label>
+                            <input type="date" class="form-control" id="pasientFodt">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="arsak" class="form-label">Årsak</label>
+                        <input type="text" class="form-control" id="arsak" maxlength="80" required>
+                        <div class="form-text">Kort, f.eks. «Kontroll blodtrykk».</div>
+                        <div class="invalid-feedback">Skriv inn årsak til timen.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notat" class="form-label">Notat til lege</label>
+                        <textarea class="form-control" id="notat" rows="3"></textarea>
+                    </div>
+
+                    <div>
+                        <span class="form-label d-block">Hastegrad</span>
+                        <div class="btn-group w-100" role="group" aria-label="Hastegrad">
+                            <input type="radio" class="btn-check" name="hastegrad" id="hastVanlig" value="vanlig" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary" for="hastVanlig">Vanlig</label>
+
+                            <input type="radio" class="btn-check" name="hastegrad" id="hastHaster" value="haster" autocomplete="off">
+                            <label class="btn btn-outline-danger" for="hastHaster">Haster</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-danger me-auto d-none" id="avbestillKnapp">Avbestill time</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Lukk</button>
+                    <button type="submit" class="btn btn-primary" id="lagreKnapp">Book time</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // ---------- Lagring ----------
+    const TIMER_KEY = "timer";
+    const VALGT_LEGE_KEY = "timetabellValgtLege";
+
+    // Brukes bare hvis det ikke finnes aktive leger i "brukere" (fra Brukere-siden)
+    const DEMO_LEGER = [
+        { id: "demo1", navn: "Dr. Hansen" },
+        { id: "demo2", navn: "Dr. Bjarte Bjartleif" },
+        { id: "demo3", navn: "Dr. Tester Turid" }
+    ];
+
+    function les(key) {
+        try { return JSON.parse(localStorage.getItem(key)) || []; }
+        catch { return []; }
+    }
+    function skriv(key, verdi) {
+        localStorage.setItem(key, JSON.stringify(verdi));
+    }
+
+    function hentLeger() {
+        const fraBrukere = les("brukere")
+            .filter(b => b.rolle === "Lege" && b.status === "Aktiv")
+            .map(b => ({ id: b.id, navn: `Dr. ${b.fornavn} ${b.etternavn}` }));
+        return fraBrukere.length ? fraBrukere : DEMO_LEGER;
+    }
+
+    // ---------- Dato-hjelpere ----------
+    const iDagStr = () => new Date().toLocaleDateString("sv-SE"); // gir YYYY-MM-DD
+
+    function flyttDag(datoStr, antall) {
+        const d = new Date(datoStr + "T00:00");
+        d.setDate(d.getDate() + antall);
+        return d.toLocaleDateString("sv-SE");
+    }
+
+    function penDato(datoStr) {
+        return new Date(datoStr + "T00:00").toLocaleDateString("nb-NO",
+            { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+
+    // ---------- Elementer ----------
+    const velgLege     = document.getElementById("velgLege");
+    const velgDato     = document.getElementById("velgDato");
+    const tabellWrap   = document.getElementById("tabellWrap");
+    const ingenLege    = document.getElementById("ingenLege");
+    const oppsummering = document.getElementById("oppsummering");
+    const rader        = document.querySelectorAll("#timetabell tbody tr");
+
+    const modalEl      = document.getElementById("timeModal");
+    const modal        = bootstrap.Modal.getOrCreateInstance(modalEl);
+    const skjema       = document.getElementById("timeSkjema");
+    const modalTittel  = document.getElementById("timeModalTittel");
+    const timeInfo     = document.getElementById("timeInfo");
+    const pasientNavn  = document.getElementById("pasientNavn");
+    const pasientFodt  = document.getElementById("pasientFodt");
+    const arsak        = document.getElementById("arsak");
+    const notat        = document.getElementById("notat");
+    const lagreKnapp   = document.getElementById("lagreKnapp");
+    const avbestillKnapp = document.getElementById("avbestillKnapp");
+
+    // Hvilken rute modalen gjelder akkurat nå
+    let aktivTid = null;
+    let aktivTime = null; // null = ny booking
+
+    // ---------- Oppsett ----------
+    function fyllLegeValg() {
+        velgLege.innerHTML = "";
+        const tom = document.createElement("option");
+        tom.value = "";
+        tom.textContent = "Velg lege";
+        velgLege.appendChild(tom);
+
+        hentLeger().forEach(l => {
+            const opt = document.createElement("option");
+            opt.value = l.id;
+            opt.textContent = l.navn;
+            velgLege.appendChild(opt);
+        });
+
+        const husket = sessionStorage.getItem(VALGT_LEGE_KEY);
+        if (husket && [...velgLege.options].some(o => o.value === husket)) {
+            velgLege.value = husket;
+        }
+    }
+
+    // ---------- Tegn tabellen ----------
+    function timerForValgt() {
+        return les(TIMER_KEY).filter(t => t.legeId === velgLege.value && t.dato === velgDato.value);
+    }
+
+    function tegn() {
+        const harLege = velgLege.value !== "";
+        tabellWrap.classList.toggle("d-none", !harLege);
+        ingenLege.classList.toggle("d-none", harLege);
+        if (!harLege) return;
+
+        const timer = timerForValgt();
+
+        rader.forEach(tr => {
+            const time = timer.find(t => t.tid === tr.dataset.tid);
+            const pasTd  = tr.querySelector(".tt-pasient");
+            const arsTd  = tr.querySelector(".tt-arsak");
+            const typeTd = tr.querySelector(".tt-type");
+
+            tr.classList.remove("tt-ledig", "tt-vanlig", "tt-haster");
+            pasTd.replaceChildren();
+            arsTd.replaceChildren();
+            typeTd.replaceChildren();
+
+            if (!time) {
+                tr.classList.add("tt-ledig");
+                const ledig = document.createElement("span");
+                ledig.className = "text-muted";
+                ledig.textContent = "Ledig – klikk for å booke";
+                pasTd.appendChild(ledig);
+                return;
+            }
+
+            tr.classList.add(time.haster ? "tt-haster" : "tt-vanlig");
+
+            // Pasient + fødselsdato
+            const navn = document.createElement("div");
+            navn.className = "fw-semibold";
+            navn.textContent = time.pasient;
+            pasTd.appendChild(navn);
+            if (time.fodt) {
+                const fodt = document.createElement("div");
+                fodt.className = "small text-muted";
+                fodt.textContent = "Født " + new Date(time.fodt + "T00:00").toLocaleDateString("nb-NO");
+                pasTd.appendChild(fodt);
+            }
+
+            // Årsak + notat (notat kuttes med ... hvis det er langt)
+            const ars = document.createElement("div");
+            ars.textContent = time.arsak;
+            arsTd.appendChild(ars);
+            if (time.notat) {
+                const not = document.createElement("div");
+                not.className = "small text-muted text-truncate tt-notat";
+                not.textContent = time.notat;
+                not.title = time.notat; // hele notatet ved hover
+                arsTd.appendChild(not);
+            }
+
+            // Type-merke
+            const badge = document.createElement("span");
+            badge.className = "badge " + (time.haster ? "bg-danger" : "bg-primary");
+            badge.textContent = time.haster ? "Haster" : "Vanlig";
+            typeTd.appendChild(badge);
+        });
+
+        const antallHaster = timer.filter(t => t.haster).length;
+        oppsummering.textContent =
+            `${penDato(velgDato.value)} · ${timer.length} av ${rader.length} timer booket` +
+            (antallHaster ? ` · ${antallHaster} haster` : "");
+    }
+
+    // ---------- Modal ----------
+    function apneModal(tid) {
+        aktivTid = tid;
+        aktivTime = timerForValgt().find(t => t.tid === tid) || null;
+
+        skjema.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
+
+        const legeNavn = velgLege.options[velgLege.selectedIndex].textContent;
+        timeInfo.textContent = `${legeNavn} · ${penDato(velgDato.value)} · kl. ${tid}`;
+
+        if (aktivTime) {
+            modalTittel.textContent = "Time";
+            lagreKnapp.textContent = "Lagre endringer";
+            avbestillKnapp.classList.remove("d-none");
+            pasientNavn.value = aktivTime.pasient;
+            pasientFodt.value = aktivTime.fodt || "";
+            arsak.value = aktivTime.arsak;
+            notat.value = aktivTime.notat || "";
+            document.getElementById(aktivTime.haster ? "hastHaster" : "hastVanlig").checked = true;
+        } else {
+            modalTittel.textContent = "Ny time";
+            lagreKnapp.textContent = "Book time";
+            avbestillKnapp.classList.add("d-none");
+            skjema.reset();
+        }
+
+        modal.show();
+    }
+
+    // Fokus på første felt når modalen er åpen
+    modalEl.addEventListener("shown.bs.modal", () => pasientNavn.focus());
+
+    // Klikk eller Enter på en rad
+    rader.forEach(tr => {
+        tr.addEventListener("click", () => apneModal(tr.dataset.tid));
+        tr.addEventListener("keydown", e => {
+            if (e.key === "Enter") apneModal(tr.dataset.tid);
+        });
+    });
+
+    skjema.querySelectorAll("input, textarea").forEach(el =>
+        el.addEventListener("input", () => el.classList.remove("is-invalid"))
+    );
+
+    skjema.addEventListener("submit", e => {
+        e.preventDefault();
+
+        let gyldig = true;
+        [pasientNavn, arsak].forEach(felt => {
+            const tom = felt.value.trim() === "";
+            felt.classList.toggle("is-invalid", tom);
+            if (tom) gyldig = false;
+        });
+        if (!gyldig) return;
+
+        const data = {
+            pasient: pasientNavn.value.trim(),
+            fodt: pasientFodt.value,
+            arsak: arsak.value.trim(),
+            notat: notat.value.trim(),
+            haster: document.getElementById("hastHaster").checked
+        };
+
+        const alle = les(TIMER_KEY);
+        if (aktivTime) {
+            const i = alle.findIndex(t => t.id === aktivTime.id);
+            alle[i] = { ...alle[i], ...data };
+        } else {
+            alle.push({
+                id: Date.now().toString(),
+                legeId: velgLege.value,
+                dato: velgDato.value,
+                tid: aktivTid,
+                ...data,
+                opprettet: new Date().toISOString()
+            });
+        }
+        skriv(TIMER_KEY, alle);
+
+        modal.hide();
+        tegn();
+    });
+
+    avbestillKnapp.addEventListener("click", () => {
+        if (!aktivTime) return;
+        if (!confirm(`Avbestille timen til ${aktivTime.pasient} kl. ${aktivTime.tid}?`)) return;
+        skriv(TIMER_KEY, les(TIMER_KEY).filter(t => t.id !== aktivTime.id));
+        modal.hide();
+        tegn();
+    });
+
+    // ---------- Lege/dato-valg ----------
+    velgLege.addEventListener("change", () => {
+        sessionStorage.setItem(VALGT_LEGE_KEY, velgLege.value);
+        tegn();
+    });
+    velgDato.addEventListener("change", tegn);
+    document.getElementById("forrigeDag").addEventListener("click", () => { velgDato.value = flyttDag(velgDato.value, -1); tegn(); });
+    document.getElementById("nesteDag").addEventListener("click",   () => { velgDato.value = flyttDag(velgDato.value,  1); tegn(); });
+    document.getElementById("iDag").addEventListener("click",       () => { velgDato.value = iDagStr(); tegn(); });
+
+    // ---------- Start ----------
+    velgDato.value = iDagStr();
+    fyllLegeValg();
+    tegn();
+</script>
+}

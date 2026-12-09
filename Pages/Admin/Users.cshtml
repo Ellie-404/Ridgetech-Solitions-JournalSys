@@ -1,40 +1,133 @@
 ﻿@page
 @model JournalSys.Pages.Felles.UsersModel
 @{
+    ViewData["Title"] = "Brukere";
 }
 
 <div class="container">
-    <h1 class="mb-4">Brukere</h1>
-    <div class="col-auto ms-auto">
+    <div class="row align-items-center mb-4">
+        <div class="col">
+            <h1 class="mb-0">Brukere</h1>
+        </div>
+        <div class="col-auto">
             <a asp-page="/Admin/NewUserForm" class="btn btn-primary">Ny bruker</a>
+        </div>
     </div>
+ 
     <hr />
-    <h1 class="mb-4">Leger</h1>
+ 
+    <h2 class="mb-3">Leger</h2>
     <div class="table-responsive">
-        <table class="table table-striped table-hover">
+        <table class="table table-striped table-hover align-middle">
             <thead>
                 <tr>
                     <th>Navn</th>
-                    <th>status</th>
+                    <th>Brukernavn</th>
+                    <th>E-post</th>
+                    <th>Status</th>
+                    <th></th>
                 </tr>
             </thead>
-            <tbody id="pasientRader">
-            </tbody>
-        </table>
-        <hr />
-    <h1 class="mb-4">Sekretærer</h1>
-    <div class="table-responsive">
-        <table class="table table-striped table-hover">
-            <thead>
-                <tr>
-                    <th>Navn</th>
-                    <th>status</th>
-                </tr>
-            </thead>
-            <tbody id="pasientRader">
-            </tbody>
+            <tbody id="legeRader"></tbody>
         </table>
     </div>
-
-
+ 
+    <hr />
+ 
+    <h2 class="mb-3">Sekretærer</h2>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Navn</th>
+                    <th>Brukernavn</th>
+                    <th>E-post</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="sekretaerRader"></tbody>
+        </table>
+    </div>
 </div>
+ 
+@section Scripts {
+<script>
+    const LAGRINGSNOKKEL = "brukere";
+ 
+    function hentBrukere() {
+        try { return JSON.parse(localStorage.getItem(LAGRINGSNOKKEL)) || []; }
+        catch { return []; }
+    }
+    function lagreBrukere(liste) {
+        localStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(liste));
+    }
+ 
+    // Lager en <td> med tekst (textContent = trygt mot HTML i input)
+    function celle(tekst) {
+        const td = document.createElement("td");
+        td.textContent = tekst;
+        return td;
+    }
+ 
+    function lagRad(b) {
+        const tr = document.createElement("tr");
+        tr.appendChild(celle(`${b.fornavn} ${b.etternavn}`));
+        tr.appendChild(celle(b.brukernavn));
+        tr.appendChild(celle(b.epost));
+ 
+        const aktiv = b.status === "Aktiv";
+ 
+        const statusTd = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "badge " + (aktiv ? "bg-success" : "bg-secondary");
+        badge.textContent = b.status;
+        statusTd.appendChild(badge);
+        tr.appendChild(statusTd);
+ 
+        const knappTd = document.createElement("td");
+        knappTd.className = "text-end";
+        const knapp = document.createElement("button");
+        knapp.type = "button";
+        knapp.className = "btn btn-sm " + (aktiv ? "btn-outline-danger" : "btn-outline-success");
+        knapp.textContent = aktiv ? "Deaktiver" : "Aktiver";
+        knapp.dataset.id = b.id;
+        knappTd.appendChild(knapp);
+        tr.appendChild(knappTd);
+ 
+        return tr;
+    }
+ 
+    function fyllTabell(tbodyId, liste) {
+        const tbody = document.getElementById(tbodyId);
+        tbody.innerHTML = "";
+        if (liste.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted fst-italic">Ingen brukere ennå</td></tr>`;
+            return;
+        }
+        liste
+            .sort((a, b) => a.etternavn.localeCompare(b.etternavn, "no"))
+            .forEach(b => tbody.appendChild(lagRad(b)));
+    }
+ 
+    function tegnTabeller() {
+        const brukere = hentBrukere();
+        fyllTabell("legeRader",      brukere.filter(b => b.rolle === "Lege"));
+        fyllTabell("sekretaerRader", brukere.filter(b => b.rolle === "Sekretær"));
+    }
+ 
+    // Aktiver/deaktiver (én lytter for hele siden)
+    document.addEventListener("click", (e) => {
+        const id = e.target.dataset?.id;
+        if (!id) return;
+        const brukere = hentBrukere();
+        const bruker = brukere.find(b => b.id === id);
+        if (!bruker) return;
+        bruker.status = bruker.status === "Aktiv" ? "Deaktivert" : "Aktiv";
+        lagreBrukere(brukere);
+        tegnTabeller();
+    });
+ 
+    tegnTabeller();
+</script>
+}
