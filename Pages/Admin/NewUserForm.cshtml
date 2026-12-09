@@ -7,7 +7,7 @@
 <div class="container" style="max-width: 640px;">
     <a asp-page="/Felles/Users" class="btn btn-link px-0 mb-2">&larr; Tilbake til brukere</a>
     <h1 class="mb-4">Registrer ny bruker</h1>
-
+    <div id="serverFeil" class="alert alert-danger d-none"></div>
     <form id="nyBrukerSkjema" novalidate>
 
         <!-- ROLLE -->
@@ -17,7 +17,7 @@
                 <input type="radio" class="btn-check" name="rolle" id="rolleLege" value="Lege" autocomplete="off">
                 <label class="btn btn-outline-primary" for="rolleLege">Lege</label>
 
-                <input type="radio" class="btn-check" name="rolle" id="rolleSekretaer" value="Sekretær" autocomplete="off">
+                <input type="radio" class="btn-check" name="rolle" id="rolleSekretaer" value="Sekretaer" autocomplete="off">
                 <label class="btn btn-outline-primary" for="rolleSekretaer">Sekretær</label>
             </div>
             <div id="rolleFeil" class="text-danger small mt-1 d-none">Velg en rolle.</div>
@@ -153,10 +153,19 @@
     }
 
     // ---- Innsending ----
-    skjema.addEventListener("submit", (e) => {
+    const serverFeil = document.getElementById("serverFeil");
+
+    function visServerFeil(tekst) {
+        serverFeil.textContent = tekst;
+        serverFeil.classList.remove("d-none");
+    }
+
+    skjema.addEventListener("submit", async (e) => {
         e.preventDefault();
+        serverFeil.classList.add("d-none");
         let gyldig = true;
 
+        // ---- Validering i frontend (samme som før) ----
         const valgtRolle = skjema.querySelector("input[name=rolle]:checked");
         if (!valgtRolle) {
             rolleFeil.classList.remove("d-none");
@@ -167,42 +176,64 @@
         gyldig = markerFeil(etternavn, etternavn.value.trim() === "") && gyldig;
         gyldig = markerFeil(epost,     !epost.checkValidity() || epost.value.trim() === "") && gyldig;
 
-        // Brukernavn: format + må være unikt
+        // Bare format her – om brukernavnet er unikt sjekker backend (409)
         const bn = brukernavn.value.trim();
-        const brukere = hentBrukere();
-        let bnFeil = "";
-        if (!/^[A-Za-z0-9._]{3,}$/.test(bn)) {
-            bnFeil = "Minst 3 tegn. Bare bokstaver, tall, punktum og understrek.";
-        } else if (brukere.some(b => b.brukernavn.toLowerCase() === bn.toLowerCase())) {
-            bnFeil = "Brukernavnet er allerede i bruk.";
-        }
-        brukernavnFeil.textContent = bnFeil;
-        gyldig = markerFeil(brukernavn, bnFeil !== "") && gyldig;
+        const bnGyldig = /^[A-Za-z0-9._]{3,}$/.test(bn);
+        brukernavnFeil.textContent = "Minst 3 tegn. Bare bokstaver, tall, punktum og understrek.";
+        gyldig = markerFeil(brukernavn, !bnGyldig) && gyldig;
 
-        gyldig = markerFeil(passord, !passordErGyldig(passord.value)) && gyldig;
-        gyldig = markerFeil(bekreftPassord,
-                            bekreftPassord.value === "" || bekreftPassord.value !== passord.value) && gyldig;
+        const beholdPassord = redigerer && passord.value === "" && bekreftPassord.value === "";
+        if (!beholdPassord) {
+            gyldig = markerFeil(passord, !passordErGyldig(passord.value)) && gyldig;
+            gyldig = markerFeil(bekreftPassord,
+                                bekreftPassord.value === "" || bekreftPassord.value !== passord.value) && gyldig;
+        }
 
         if (!gyldig) {
             skjema.querySelector(".is-invalid")?.focus();
             return;
         }
 
-        // MOCKUP: passordet lagres IKKE i localStorage.
-        // I ekte versjon sendes det til backend som hasher det.
-        brukere.push({
-            id: Date.now().toString(),
+        // ---- Send til backend ----
+        const data = {
             rolle: valgtRolle.value,
             fornavn: fornavn.value.trim(),
             etternavn: etternavn.value.trim(),
             epost: epost.value.trim(),
             brukernavn: bn,
-            status: "Aktiv",
-            opprettet: new Date().toISOString()
-        });
-        lagreBrukere(brukere);
+            passord: beholdPassord ? null : passord.value
+        };
 
-        window.location.href = "@Url.Page("/Felles/Users")";
-    });
+        const lagreKnapp = document.getElementById("lagreKnapp");
+        lagreKnapp.disabled = true;
+
+        try {
+            const res = await fetch(redigerer ? `/users/${encodeURIComponent(redigerId)}` : "/users", {
+                method: redigerer ? "PUT" : "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(data)
+            });
+
+            if (res.ok) {
+                window.location.href = "@Url.Page("/Felles/Users")";
+                return;
+            }
+            if (res.status === 401) { window.location.href = "/Login"; return; }
+            if (res.status === 403) { visServerFeil("Du har ikke tilgang til å administrere brukere."); return; }
+            if (res.status === 409) {
+                brukernavnFeil.textContent = "Brukernavnet er allerede i bruk.";
+                markerFeil(brukernavn, true);
+                brukernavn.focus();
+                return;
+            }
+
+            const tekst = await res.text();
+            visServerFeil(tekst || `Noe gikk galt ved lagring (${res.status}).`);
+        } catch {
+            visServerFeil("Fikk ikke kontakt med serveren.");
+        } finally {
+            lagreKnapp.disabled = false;
+        }
+    }); 
 </script>
 }
