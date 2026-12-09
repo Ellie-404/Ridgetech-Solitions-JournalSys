@@ -22,14 +22,14 @@ namespace JournalSys.Pages
         [BindProperty] public string Password { get; set; } = "";
         public string Feil { get; set; }
 
-        public void OnGet() {}
+        public void OnGet() { }
 
         public async Task<IActionResult> OnPostAsync()
         {
             var bruker = await _db.Users.FirstOrDefaultAsync(u => u.Brukernavn == Username);
             var hasher = new PasswordHasher<User>();
 
-            if (bruker == null ||
+            if (bruker == null || !bruker.Aktiv ||
                 hasher.VerifyHashedPassword(bruker, bruker.PassordHash, Password) == PasswordVerificationResult.Failed)
             {
                 Feil = "Feil brukernavn eller passord.";

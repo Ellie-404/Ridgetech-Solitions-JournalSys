@@ -6,4 +6,8 @@ public class User
     public string Brukernavn { get; set; } = "";
     public string PassordHash { get; set; } = "";
     public string Rolle { get; set; } = "Sekretaer";
+    public string Fornavn { get; set; } = "";
+    public string Etternavn { get; set; } = "";
+    public string Epost { get; set; } = "";
+    public bool Aktiv { get; set; } = true;
 }
