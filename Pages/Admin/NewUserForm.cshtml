@@ -81,7 +81,7 @@
 
         <div class="d-flex gap-2 justify-content-end">
             <a asp-page="/Felles/Users" class="btn btn-outline-secondary">Avbryt</a>
-            <button type="submit" class="btn btn-primary">Opprett bruker</button>
+            <button type="submit" class="btn btn-primary" id="lagreKnapp">Opprett bruker</button>
         </div>
     </form>
 </div>
@@ -90,14 +90,6 @@
 <script>
     // ---- Felles lagring (samme nøkkel som Users-siden) ----
     const LAGRINGSNOKKEL = "brukere";
-
-    function hentBrukere() {
-        try { return JSON.parse(localStorage.getItem(LAGRINGSNOKKEL)) || []; }
-        catch { return []; }
-    }
-    function lagreBrukere(liste) {
-        localStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(liste));
-    }
 
     // ---- Passordkrav ----
     const krav = {
@@ -151,6 +143,9 @@
         felt.classList.toggle("is-invalid", erFeil);
         return !erFeil;
     }
+
+    const redigerId = new URLSearchParams(window.location.search).get("id");
+    const redigerer = redigerId !== null;
 
     // ---- Innsending ----
     const serverFeil = document.getElementById("serverFeil");
