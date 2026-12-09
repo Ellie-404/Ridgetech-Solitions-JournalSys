@@ -69,7 +69,8 @@
         tr.style.cursor = "pointer";
         tr.title = "Klikk for å se profil";
 
-        tr.appendChild(celle(`${b.fornavn} ${b.etternavn}`));
+        const navn = `${b.fornavn ?? ""} ${b.etternavn ?? ""}`.trim() || b.brukernavn;
+        tr.appendChild(celle(navn));
         tr.appendChild(celle(b.brukernavn));
         tr.appendChild(celle(b.epost));
 
@@ -104,7 +105,7 @@
             return;
         }
         liste
-            .sort((a, b) => a.etternavn.localeCompare(b.etternavn, "no"))
+            .sort((a, b) => (a.etternavn ?? "").localeCompare(b.etternavn ?? "", "no"))
             .forEach(b => tbody.appendChild(lagRad(b)));
     }
 
@@ -127,11 +128,6 @@
     // Én lytter for hele siden:
     //  - klikk på Aktiver/Deaktiver-knappen -> bytt status
     //  - klikk ellers på raden -> åpne profil
-    const PROFIL_URL = "@Url.Page("/Admin/UserProfile")";
-
-    function gaTilProfil(id) {
-        window.location.href = PROFIL_URL + "?id=" + encodeURIComponent(id);
-    }
 
     document.addEventListener("click", async (e) => {
         // Aktiver/deaktiver-knappen
@@ -161,11 +157,6 @@
         if (rad) gaTilProfil(rad.dataset.brukerId);
     });
 
-    document.addEventListener("keydown", (e) => {
-        if (e.key !== "Enter") return;
-        const rad = e.target.closest?.("tr[data-bruker-id]");
-        if (rad) gaTilProfil(rad.dataset.brukerId);
-    });
 
     tegnTabeller();
 </script>
