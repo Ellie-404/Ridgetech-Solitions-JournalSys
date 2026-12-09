@@ -13,9 +13,23 @@ body {
   height: 100vh;
 }
 
+a{
+    color: black;
+}
+
 .navbar, .btn-primary{
     background-color: var(--primary); 
     border-color: var(--primary);
+    --bs-btn-active-bg: var(--primary);
+    --bs-btn-active-border-color:var(--seccondary);
+}
+.btn-outline-primary{
+    border-color: var(--seccondary);
+    --bs-btn-color: black;
+    --bs-btn-border-color: var(--seccondary);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--primary);
+    --bs-btn-active-border-color: var(--seccondary);
 }
 
 .btn-primary:hover{

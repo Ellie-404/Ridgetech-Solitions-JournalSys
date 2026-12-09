@@ -1,5 +1,5 @@
 ﻿@page
-@model JournalSys.Pages.Felles.UsersModel
+@model JournalSys.Pages.Admin.UsersModel
 @{
     ViewData["Title"] = "Brukere";
 }
@@ -71,6 +71,10 @@
     }
  
     function lagRad(b) {
+        tr.dataset.brukerId = b.id;
+        tr.tabIndex = 0;
+        tr.style.cursor = "pointer";
+        tr.title = "Klikk for å se profil";
         const tr = document.createElement("tr");
         tr.appendChild(celle(`${b.fornavn} ${b.etternavn}`));
         tr.appendChild(celle(b.brukernavn));
@@ -109,23 +113,42 @@
             .sort((a, b) => a.etternavn.localeCompare(b.etternavn, "no"))
             .forEach(b => tbody.appendChild(lagRad(b)));
     }
- 
+
     function tegnTabeller() {
         const brukere = hentBrukere();
         fyllTabell("legeRader",      brukere.filter(b => b.rolle === "Lege"));
-        fyllTabell("sekretaerRader", brukere.filter(b => b.rolle === "Sekretær"));
+        fyllTabell("sekretaerRader", brukere.filter(b => b.rolle === "Sekretaer"));
     }
- 
-    // Aktiver/deaktiver (én lytter for hele siden)
+
+    const PROFIL_URL = "@Url.Page("/Admin/UserProfile")";
+
+    function gaTilProfil(id) {
+        window.location.href = PROFIL_URL + "?id=" + encodeURIComponent(id);
+    }
+
+    // Én lytter for hele siden:
+    //  - klikk på Aktiver/Deaktiver-knappen -> bytt status
+    //  - klikk ellers på raden -> åpne profil
     document.addEventListener("click", (e) => {
-        const id = e.target.dataset?.id;
-        if (!id) return;
-        const brukere = hentBrukere();
-        const bruker = brukere.find(b => b.id === id);
-        if (!bruker) return;
-        bruker.status = bruker.status === "Aktiv" ? "Deaktivert" : "Aktiv";
-        lagreBrukere(brukere);
-        tegnTabeller();
+        const knapp = e.target.closest("button[data-id]");
+        if (knapp) {
+            const brukere = fetch("/users");
+            const bruker = brukere.find(b => b.id === knapp.dataset.id);
+            if (!bruker) return;
+            bruker.status = bruker.status === "Aktiv" ? "Deaktivert" : "Aktiv";
+            lagreBrukere(brukere);
+            tegnTabeller();
+            return; // ikke åpne profilen i tillegg
+        }
+
+        const rad = e.target.closest("tr[data-bruker-id]");
+        if (rad) gaTilProfil(rad.dataset.brukerId);
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const rad = e.target.closest?.("tr[data-bruker-id]");
+        if (rad) gaTilProfil(rad.dataset.brukerId);
     });
  
     tegnTabeller();

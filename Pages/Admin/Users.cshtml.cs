@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-namespace JournalSys.Pages.Felles
+namespace JournalSys.Pages.Admin
 {
     public class UsersModel : PageModel
     {
