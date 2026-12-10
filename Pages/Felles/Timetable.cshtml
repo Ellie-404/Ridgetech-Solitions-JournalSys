@@ -182,7 +182,7 @@
             }
             const alle = await svar.json();
             timer = alle
-                .filter(t => t.doctorId == velgLege.value && t.tidspunkt.startsWith(velgDato.value))
+                .filter(t => !t.avbestilt && t.doctorId == velgLege.value && t.tidspunkt.startsWith(velgDato.value))
                 .map(t => ({ ...t, tid: t.tidspunkt.slice(11, 16) }));
         } catch (feil) {
             console.error("Fikk ikke kontakt med serveren:", feil);
@@ -494,19 +494,15 @@
         }
     });
 
-    // ---------- Avbestill: DELETE (krever at backend har [HttpDelete("{id}")]) ----------
+    // ---------- Avbestill: DELETE /appointments/{id}/avbestill (timen markeres som avbestilt) ----------
     avbestillKnapp.addEventListener("click", async () => {
         if (!aktivTime) return;
         if (!confirm(`Avbestille timen til ${pasientNavnAv(aktivTime.patient)} kl. ${aktivTime.tid}?`)) return;
 
         try {
-            const svar = await fetch(`/appointments/${aktivTime.id}`, { method: "DELETE" });
-            if (svar.status === 405) {
-                visFeil("Avbestilling er ikke laget i backend ennå.");
-                return;
-            }
-            if (!svar.ok && svar.status !== 404) {
-                visFeil(`Kunne ikke avbestille (${svar.status}).`);
+            const svar = await fetch(`/appointments/${aktivTime.id}/avbestill`, { method: "DELETE" });
+            if (!svar.ok) {
+                visFeil(await svar.text() || `Kunne ikke avbestille (${svar.status}).`);
                 return;
             }
             modal.hide();
