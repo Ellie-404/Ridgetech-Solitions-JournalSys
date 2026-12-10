@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
-using JournalSys.Services;
 
 namespace JournalSys.Controllers;
 

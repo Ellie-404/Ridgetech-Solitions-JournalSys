@@ -3,13 +3,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
-using JournalSys.Services;
 
 namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("history")]
-[Authorize(Policy = "Klinikk")]
+[Authorize(Policy = "KunAdmin")]
 public class HistoryController : ControllerBase
 {
     private readonly JournalDbContext _db;

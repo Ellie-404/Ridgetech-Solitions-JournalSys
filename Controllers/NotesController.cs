@@ -50,6 +50,8 @@ public class NotesController : ControllerBase
         if (!pasientFinnes || !legeFinnes)
             return BadRequest("Lege eller pasient finnes ikke.");
 
+        notat.OpprettetAv = User.Identity?.Name ?? "";
+
         _db.DoctorNotes.Add(notat);
         await _db.SaveChangesAsync();
 

@@ -7,6 +7,7 @@ public class DoctorNote
     public int Id { get; set; }
     public string Tekst { get; set; } = "";
     public DateTime Opprettet { get; set; } = DateTime.Now;
+    public string OpprettetAv { get; set; } = "";
 
     public int PatientId { get; set; }
     public Patient? Patient { get; set; }

@@ -14,11 +14,47 @@ public class AppointmentsController : ControllerBase
 {
     private readonly JournalDbContext _db;
     private readonly HistoryService _historikk;
+    private static readonly string[] GyldigeFarger = { "Ledig", "Vanlig", "Haster" };
 
     public AppointmentsController(JournalDbContext db, HistoryService historikk)
     {
         _db = db;
         _historikk = historikk;
+    }
+
+    private const int TimeLengdeMinutter = 30;
+    private static readonly TimeSpan Apning = new(8, 0, 0);
+    private static readonly TimeSpan Stenging = new(17, 0, 0);
+
+    // Sjekker åpningstid, 30-minutters-ruter og overlapp. Returnerer feilmelding, eller null hvis OK.
+    // ignorerId brukes ved redigering, så timen ikke regnes som i konflikt med seg selv.
+    private async Task<string?> SjekkTidspunkt(int doctorId, DateTime tidspunkt, int? ignorerId = null)
+    {
+        var start = tidspunkt.TimeOfDay;
+        var slutt = start + TimeSpan.FromMinutes(TimeLengdeMinutter);
+
+        if (start < Apning || slutt > Stenging)
+            return "Timer kan bare bookes mellom 08:00 og 17:00.";
+
+        if (tidspunkt.Minute % TimeLengdeMinutter != 0 || tidspunkt.Second != 0)
+            return "Timer må starte på hel eller halv time (for eksempel 10:00 eller 10:30).";
+
+        // To timer overlapper hvis den ene starter før den andre slutter.
+        // Siden alle timer er 30 min og starter på hel/halv time, er overlapp det samme som lik starttid,
+        // men vi sjekker med intervall så det også fungerer hvis lengden endres senere.
+        var nyStart = tidspunkt;
+        var nySlutt = tidspunkt.AddMinutes(TimeLengdeMinutter);
+
+        var overlapp = await _db.Appointments.AnyAsync(a =>
+            a.DoctorId == doctorId &&
+            (ignorerId == null || a.Id != ignorerId) &&
+            a.Tidspunkt > nyStart.AddMinutes(-TimeLengdeMinutter) &&
+            a.Tidspunkt < nySlutt);
+
+        if (overlapp)
+            return "Legen har allerede en time som overlapper dette tidspunktet.";
+
+        return null;
     }
 
     [HttpGet]
@@ -33,18 +69,20 @@ public class AppointmentsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Appointment>> LagNy(Appointment time)
     {
+        if (!GyldigeFarger.Contains(time.Farge))
+            return BadRequest("Farge må være Ledig, Vanlig eller Haster.");
+
         var pasientFinnes = await _db.Patients.AnyAsync(p => p.Id == time.PatientId);
         var legeFinnes = await _db.Doctors.AnyAsync(d => d.Id == time.DoctorId);
 
         if (!pasientFinnes || !legeFinnes)
             return BadRequest("Pasient eller lege finnes ikke.");
 
-        var opptatt = await _db.Appointments.AnyAsync(a =>
-            a.DoctorId == time.DoctorId && a.Tidspunkt == time.Tidspunkt);
+        var feil = await SjekkTidspunkt(time.DoctorId, time.Tidspunkt);
+        if (feil != null)
+            return BadRequest(feil);
 
-        if (opptatt)
-            return BadRequest("Legen har allerede en time på dette tidspunktet.");
-
+        time.OpprettetAv = User.Identity?.Name ?? "";
         _db.Appointments.Add(time);
         await _db.SaveChangesAsync();
 
@@ -73,6 +111,9 @@ public class AppointmentsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<Appointment>> Rediger(int id, Appointment oppdatert)
     {
+        if (!GyldigeFarger.Contains(oppdatert.Farge))
+            return BadRequest("Farge må være Ledig, Vanlig eller Haster.");
+
         var time = await _db.Appointments.FindAsync(id);
         if (time == null) return NotFound();
 
@@ -80,13 +121,9 @@ public class AppointmentsController : ControllerBase
         if (!legeFinnes)
             return BadRequest("Lege finnes ikke.");
 
-        var opptatt = await _db.Appointments.AnyAsync(a =>
-        a.Id != id &&
-        a.DoctorId == oppdatert.DoctorId &&
-        a.Tidspunkt == oppdatert.Tidspunkt);
-
-        if (opptatt)
-            return BadRequest("Legen har allerede en time på dette tidspunktet.");
+        var feil = await SjekkTidspunkt(oppdatert.DoctorId, oppdatert.Tidspunkt, id);
+        if (feil != null)
+            return BadRequest(feil);
 
         var gammeltTidspunkt = time.Tidspunkt;
 

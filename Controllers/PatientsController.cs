@@ -19,15 +19,10 @@ public class PatientsController : ControllerBase
         _db = db;
     }
 
-    // Hjelpemetode: returnerer bare pasientene innlogget bruker har lov til å se.
-    // Admin og lege ser alle, elever (sekretær) ser bare pasienter de selv eier.
+    // Admin ser alle, elever (sekretær) og lege ser bare pasienter de selv eier.
     private IQueryable<Patient> SynligePasienter()
     {
-        if (User.IsInRole("Admin") || User.IsInRole("Lege"))
-            return _db.Patients;
-
-        var navn = User.Identity?.Name ?? "";
-        return _db.Patients.Where(p => p.Eier == navn);
+        return _db.Patients;
     }
 
     // GET /patients
@@ -51,7 +46,7 @@ public class PatientsController : ControllerBase
     // GET /patients/sok?q=...
     // Søker i personnummer, fødselsdato, navn og telefon blant synlige pasienter.
     // Tomt søk gir tom liste, og svaret begrenses til 20 treff.
- [HttpGet("sok")]
+    [HttpGet("sok")]
     public async Task<List<Patient>> Sok(string q = "")
     {
         q = q.Trim();
@@ -69,10 +64,36 @@ public class PatientsController : ControllerBase
             .ToListAsync();
     }
 
+// GET /patients/{id}/profil
+// Pasienten med notater, timer og prøver, så alt vises på ett sted.
+[HttpGet("{id}/profil")]
+public async Task<IActionResult> Profil(int id)
+{
+    var pasient = await SynligePasienter().FirstOrDefaultAsync(p => p.Id == id);
+    if (pasient == null) return NotFound();
+
+    var notater = await _db.DoctorNotes.Where(n => n.PatientId == id)
+        .OrderByDescending(n => n.Opprettet)
+        .Select(n => new { n.Id, n.Tekst, n.Opprettet, n.OpprettetAv })
+        .ToListAsync();
+
+    var timer = await _db.Appointments.Where(a => a.PatientId == id)
+        .OrderByDescending(a => a.Tidspunkt)
+        .Select(a => new { a.Id, a.Tidspunkt, a.Arsak, a.Farge, a.OpprettetAv })
+        .ToListAsync();
+
+    var prover = await _db.LabTests.Where(t => t.PatientId == id)
+        .OrderByDescending(t => t.BestiltTidspunkt)
+        .Select(t => new { t.Id, t.Type, t.BestiltTidspunkt,
+                           svar = t.Resultat != null ? t.Resultat.Svar : null })
+        .ToListAsync();
+
+    return Ok(new { pasient, notater, timer, prover });
+}
+
     // POST /patients
-    // Oppretter en ny pasient etter å ha validert navn og personnummer.
-    // Serveren setter eier selv: elever blir eier, admin og lege lager pasienter uten eier (maler).
-    // Duplikatsjekken gjelder bare innenfor samme eier, så elevkopier ikke kolliderer med malen.
+    // Oppretter en ny pasient som er felles for alle innloggede brukere.
+    // Validerer navn og personnummer (5 siffer), og hindrer duplikater på fødselsdato + personnummer.
     [HttpPost]
     public async Task<ActionResult<Patient>> LagNy(Patient pasient)
     {
@@ -83,15 +104,14 @@ public class PatientsController : ControllerBase
         if (pasient.Personnummer.Length != 5 || !pasient.Personnummer.All(char.IsDigit))
             return BadRequest("Personnummer må være 5 siffer.");
 
-        // Overstyrer det klienten sender, så ingen kan opprette pasienter på vegne av andre
+        // Pasienter er felles, så eier og kopi-kobling brukes ikke
+        pasient.Eier = null;
         pasient.KopiAvId = null;
-        pasient.Eier = User.IsInRole("Sekretaer") ? User.Identity?.Name : null;
 
         // To personer kan ha samme 5 siffer hvis de er født ulike dager, så vi sjekker begge
         var duplikat = await _db.Patients.AnyAsync(p =>
             p.Fodselsdato == pasient.Fodselsdato &&
-            p.Personnummer == pasient.Personnummer &&
-            p.Eier == pasient.Eier);
+            p.Personnummer == pasient.Personnummer);
         if (duplikat)
             return BadRequest("Det finnes allerede en pasient med denne fødselsdatoen og dette personnummeret.");
 

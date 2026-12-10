@@ -17,13 +17,6 @@ public class PatientAccess
 
     public async Task<bool> KanSe(int patientId)
     {
-        var bruker = _http.HttpContext?.User;
-        if (bruker == null) return false;
-
-        if (bruker.IsInRole("Admin") || bruker.IsInRole("Lege"))
-            return await _db.Patients.AnyAsync(p => p.Id == patientId);
-
-        var navn = bruker.Identity?.Name ?? "";
-        return await _db.Patients.AnyAsync(p => p.Id == patientId && p.Eier == navn);
+        return await _db.Patients.AnyAsync(p => p.Id == patientId);
     }
 }
