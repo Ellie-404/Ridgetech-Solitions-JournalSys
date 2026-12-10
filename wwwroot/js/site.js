@@ -2,3 +2,4 @@
 // for details on configuring this project to bundle and minify static web assets.
 
 // Rolle, CSS og hjem-lenke settes nå på serveren i _Layout.cshtml, basert på innloggingen.
+

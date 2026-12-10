@@ -98,3 +98,18 @@ a{
     font-size: 16px;
   }
 }
+
+
+
+/* ----------------------------------------------V|Special|V---------------------------------- */
+
+body.jul {
+  --bg: #8b0000;
+  --primary: #1b5e20;     /* mørk grønn */
+  --seccondary: #c62828;  /* rød */
+  color: white;
+}
+
+body.jul a {
+  color: white;
+}
