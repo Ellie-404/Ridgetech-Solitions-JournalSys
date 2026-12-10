@@ -148,12 +148,14 @@
     // ---------- API ----------
     async function hentLeger() {
         try {
-            const svar = await fetch("/leger");
+            const svar = await fetch("/doctors");
+            if (svar.status === 401) { window.location.href = "/Login"; return []; }
             if (!svar.ok) {
                 console.error("Kunne ikke hente leger:", svar.status);
                 return [];
             }
-            return await svar.json();
+            const leger = await svar.json();
+            return leger.map(l => ({ id: l.id, navn: `Dr. ${l.fornavn} ${l.etternavn}` }));
         } catch (feil) {
             console.error("Fikk ikke kontakt med serveren:", feil);
             return [];
@@ -166,14 +168,16 @@
     async function lastTimer() {
         if (!velgLege.value) { timer = []; return; }
         try {
-            const url = `/timer?legeId=${encodeURIComponent(velgLege.value)}&dato=${velgDato.value}`;
-            const svar = await fetch(url);
+            const svar = await fetch("/appointments");
             if (!svar.ok) {
                 console.error("Kunne ikke hente timer:", svar.status);
                 timer = [];
                 return;
             }
-            timer = await svar.json();
+            const alle = await svar.json();
+            timer = alle
+                .filter(t => t.doctorId == velgLege.value && t.tidspunkt.startsWith(velgDato.value))
+                .map(t => ({ ...t, tid: t.tidspunkt.slice(11, 16) }));   // "2026-12-10T08:30:00" → "08:30"
         } catch (feil) {
             console.error("Fikk ikke kontakt med serveren:", feil);
             timer = [];
@@ -385,11 +389,11 @@
             haster: document.getElementById("hastHaster").checked
         };
 
-        const url    = aktivTime ? `/timer/${aktivTime.id}` : "/timer";
+        const url    = aktivTime ? `/appointments/${aktivTime.id}` : "/appointments";
         const metode = aktivTime ? "PUT" : "POST";
         const body   = aktivTime
             ? { ...aktivTime, ...data }
-            : { ...data, legeId: Number(velgLege.value), dato: velgDato.value, tid: aktivTid };
+            : { ...data, doctorId: Number(velgLege.value), tidspunkt: `${velgDato.value}T${aktivTid}:00` };
 
         lagreKnapp.disabled = true;
         try {
@@ -424,7 +428,7 @@
         if (!confirm(`Avbestille timen til ${aktivTime.pasient} kl. ${aktivTime.tid}?`)) return;
 
         try {
-            const svar = await fetch(`/timer/${aktivTime.id}`, { method: "DELETE" });
+            const svar = await fetch(`/appointments/${aktivTime.id}`, { method: "DELETE" });
             if (!svar.ok && svar.status !== 404) {
                 visFeil(`Kunne ikke avbestille (${svar.status}).`);
                 return;
