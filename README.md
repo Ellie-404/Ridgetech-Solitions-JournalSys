@@ -78,7 +78,6 @@ wwwroot/       CSS, JS, bilder
 
 ## Kjente begrensninger
 
-- Ingen migrations: databasen må slettes ved modellendringer
 - Alle innloggede leger og sekretærer ser alle pasienter (i tråd med kundens ønske)
 - Brukernavn kan ikke endres etter opprettelse
 - Oppgaver og besvarelser (`Assignment`, `Submission`) er ikke i bruk

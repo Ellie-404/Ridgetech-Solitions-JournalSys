@@ -80,6 +80,10 @@ public class LabTestsController : ControllerBase
         if (prove.Resultat != null)
             return BadRequest("Denne prøven har allerede fått svar.");
 
+        var pasientAktiv = await _db.Patients.AnyAsync(p => p.Id == prove.PatientId && p.Aktiv);
+        if (!pasientAktiv)
+            return BadRequest("Pasienten er deaktivert og kan ikke endres.");
+
         resultat.LabTestId = id;
         _db.LabResults.Add(resultat);
         await _db.SaveChangesAsync();
