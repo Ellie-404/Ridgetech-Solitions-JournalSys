@@ -125,18 +125,21 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div id="provFeil" class="alert alert-danger d-none"></div>
                 <dl class="row mb-3">
                     <dt class="col-4">Pasient</dt><dd class="col-8" id="provPasient"></dd>
                     <dt class="col-4">Bestilt</dt><dd class="col-8" id="provDato"></dd>
                     <dt class="col-4">Bestilt av</dt><dd class="col-8" id="provBestiltAv"></dd>
                     <dt class="col-4">Status</dt><dd class="col-8" id="provStatus"></dd>
+                    <dt class="col-4 d-none" id="provSvarDatoLabel">Svar registrert</dt><dd class="col-8 d-none" id="provSvarDato"></dd>
                 </dl>
                 <label class="form-label" for="provSvar">Svar</label>
                 <textarea id="provSvar" class="form-control" rows="4" required></textarea>
+                <div class="form-text" id="provSvarHjelp">Svar kan bare registreres én gang.</div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Lukk</button>
-                <button type="submit" class="btn btn-primary">Lagre svar</button>
+                <button type="submit" class="btn btn-primary" id="lagreSvarKnapp">Lagre svar</button>
             </div>
         </form>
     </div>
@@ -144,13 +147,28 @@
 
 @section Scripts {
     <script>
+        // ---------- Hjelpere ----------
+        const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+        const badge = s => s === 'Svar klart' ? 'bg-success' : 'bg-warning text-dark';
+
+        // "2026-12-10T14:30:00" → "10.12.2026"
+        const dato = iso => iso ? new Date(iso).toLocaleDateString('nb-NO') : '–';
+        // "2026-12-10T14:30:00" → "10.12.2026, 14:30"
+        const datoTid = iso => iso ? new Date(iso).toLocaleString('nb-NO',
+            { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '–';
+
+        const pasientNavn = p => p ? [p.fornavn, p.mellomnavn, p.etternavn].filter(Boolean).join(' ') : 'Ukjent pasient';
+        const legeNavn = d => d ? `Dr. ${d.fornavn} ${d.etternavn}` : '–';
+        const status = t => t.resultat ? 'Svar klart' : 'Bestilt';
+
+        // ---------- Søk og statusfilter i lista ----------
         const sok = document.getElementById('sok');
         const knapper = document.querySelectorAll('#filter button');
         let valgtStatus = 'alle';
 
         function oppdater() {
             const tekst = sok.value.toLowerCase();
-            document.querySelectorAll('#liste tr').forEach(rad => {
+            document.querySelectorAll('#liste tr[data-id]').forEach(rad => {
                 const passerStatus = valgtStatus === 'alle' || rad.dataset.status === valgtStatus;
                 const passerSok = rad.textContent.toLowerCase().includes(tekst);
                 rad.style.display = (passerStatus && passerSok) ? '' : 'none';
@@ -168,6 +186,117 @@
 
         sok.addEventListener('input', oppdater);
 
+        // ---------- Prøvebestillinger fra databasen ----------
+        let prover = [];
+
+        async function lastProver() {
+            const liste = document.getElementById('liste');
+            try {
+                const svar = await fetch('/labtests');
+                if (svar.status === 401) { window.location.href = '/Login'; return; }
+                if (!svar.ok) {
+                    liste.innerHTML = `<tr><td colspan="5" class="text-danger">Kunne ikke hente prøver (${svar.status}).</td></tr>`;
+                    return;
+                }
+                prover = await svar.json();
+                // Nyeste bestilling først
+                prover.sort((a, b) => b.bestiltTidspunkt.localeCompare(a.bestiltTidspunkt));
+                visListe();
+            } catch {
+                liste.innerHTML = '<tr><td colspan="5" class="text-danger">Fikk ikke kontakt med serveren.</td></tr>';
+            }
+        }
+
+        function visListe() {
+            const liste = document.getElementById('liste');
+            if (prover.length === 0) {
+                liste.innerHTML = '<tr><td colspan="5" class="text-muted fst-italic">Ingen prøver bestilt ennå.</td></tr>';
+                return;
+            }
+            liste.innerHTML = prover.map(t => `
+                <tr data-id="${t.id}" data-status="${status(t)}" style="cursor: pointer;">
+                    <td>${esc(pasientNavn(t.patient))}</td>
+                    <td>${esc(t.type)}</td>
+                    <td>${dato(t.bestiltTidspunkt)}</td>
+                    <td>${esc(legeNavn(t.doctor))}</td>
+                    <td><span class="badge ${badge(status(t))}">${status(t)}</span></td>
+                </tr>`).join('');
+            oppdater();
+        }
+
+        // ---------- Åpne prøve / registrere svar ----------
+        const provModal = new bootstrap.Modal(document.getElementById('provModal'));
+        const provSvar = document.getElementById('provSvar');
+        const provFeil = document.getElementById('provFeil');
+        const lagreSvarKnapp = document.getElementById('lagreSvarKnapp');
+        let valgt = null;
+
+        document.getElementById('liste').addEventListener('click', e => {
+            const rad = e.target.closest('tr[data-id]');
+            if (!rad) return;
+            valgt = prover.find(t => String(t.id) === rad.dataset.id);
+            if (!valgt) return;
+
+            const harSvar = !!valgt.resultat;
+
+            document.getElementById('provTittel').textContent = valgt.type;
+            document.getElementById('provPasient').textContent = pasientNavn(valgt.patient);
+            document.getElementById('provDato').textContent = datoTid(valgt.bestiltTidspunkt);
+            document.getElementById('provBestiltAv').textContent = legeNavn(valgt.doctor);
+            document.getElementById('provStatus').innerHTML =
+                `<span class="badge ${badge(status(valgt))}">${status(valgt)}</span>`;
+
+            document.getElementById('provSvarDatoLabel').classList.toggle('d-none', !harSvar);
+            const svarDato = document.getElementById('provSvarDato');
+            svarDato.classList.toggle('d-none', !harSvar);
+            svarDato.textContent = harSvar ? datoTid(valgt.resultat.svarTidspunkt) : '';
+
+            // Svar kan bare registreres én gang, så prøver med svar vises skrivebeskyttet
+            provSvar.value = harSvar ? valgt.resultat.svar : '';
+            provSvar.readOnly = harSvar;
+            lagreSvarKnapp.classList.toggle('d-none', harSvar);
+            document.getElementById('provSvarHjelp').classList.toggle('d-none', harSvar);
+            provFeil.classList.add('d-none');
+
+            provModal.show();
+        });
+
+        document.getElementById('svarSkjema').addEventListener('submit', async e => {
+            e.preventDefault();
+            provFeil.classList.add('d-none');
+
+            const tekst = provSvar.value.trim();
+            if (!tekst) {
+                provSvar.classList.add('is-invalid');
+                return;
+            }
+            provSvar.classList.remove('is-invalid');
+
+            lagreSvarKnapp.disabled = true;
+            try {
+                const svar = await fetch(`/labtests/${valgt.id}/resultat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ svar: tekst })
+                });
+                if (!svar.ok) {
+                    provFeil.textContent = await svar.text() || `Kunne ikke lagre svar (${svar.status}).`;
+                    provFeil.classList.remove('d-none');
+                    return;
+                }
+                provModal.hide();
+                await lastProver();
+            } catch {
+                provFeil.textContent = 'Fikk ikke kontakt med serveren.';
+                provFeil.classList.remove('d-none');
+            } finally {
+                lagreSvarKnapp.disabled = false;
+            }
+        });
+
+        provSvar.addEventListener('input', () => provSvar.classList.remove('is-invalid'));
+
+        // ---------- Prøvetyper (filtrering av lista fra serveren) ----------
         const typeSok = document.getElementById('typeSok');
         const typeKategori = document.getElementById('typeKategori');
 
@@ -191,20 +320,21 @@
         typeSok.addEventListener('input', filtrerTyper);
         typeKategori.addEventListener('change', filtrerTyper);
 
+        // ---------- Prøvepakker (fortsatt localStorage – finnes ikke i backend ennå) ----------
         const pakker = JSON.parse(localStorage.getItem('pakker')) ?? [
             { navn: "Diabetes-kontroll", beskrivelse: "Fast kontroll for diabetespasienter",
-            typer: ["Blodsukker", "HbA1c", "Kolesterol"] },
+              typer: ["Blodsukker", "HbA1c", "Kolesterol"] },
         ];
 
         // Bygg avkrysningslista fra prøvetypene som allerede ligger på siden
         const typeValg = document.getElementById('typeValg');
         typeValg.innerHTML = [...document.querySelectorAll('.kategori')].map(k => `
-            <h6 class="mt-3">${k.dataset.kategori}</h6>
+            <h6 class="mt-3">${esc(k.dataset.kategori)}</h6>
             ${[...k.querySelectorAll('.prove')].map(p => `
                 <div class="form-check">
                     <label class="form-check-label">
-                        <input class="form-check-input" type="checkbox" value="${p.textContent.trim()}">
-                        ${p.textContent.trim()}
+                        <input class="form-check-input" type="checkbox" value="${esc(p.textContent.trim())}">
+                        ${esc(p.textContent.trim())}
                     </label>
                 </div>`).join('')}
         `).join('');
@@ -213,9 +343,9 @@
             document.getElementById('pakkeListe').innerHTML = pakker.map(p => `
                 <div class="card mb-2">
                     <div class="card-body">
-                        <h5 class="card-title">${p.navn}</h5>
-                        <p class="card-text text-muted">${p.beskrivelse}</p>
-                        <p class="mb-0">${p.typer.join(', ')}</p>
+                        <h5 class="card-title">${esc(p.navn)}</h5>
+                        <p class="card-text text-muted">${esc(p.beskrivelse)}</p>
+                        <p class="mb-0">${p.typer.map(esc).join(', ')}</p>
                     </div>
                 </div>`).join('');
         }
@@ -232,69 +362,8 @@
             bootstrap.Modal.getInstance(document.getElementById('pakkeModal')).hide();
         });
 
-        const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-        const nyId = () => Date.now() + '-' + Math.random().toString(36).slice(2);
-        const badge = s => s === 'Svar klart' ? 'bg-success' : 'bg-warning text-dark';
-
-        const bestillinger = JSON.parse(localStorage.getItem('bestillinger')) ?? [];
-
-        // Legg inn eksempeldataene én gang
-        if (!localStorage.getItem('bestillingerSeedet')) {
-            bestillinger.push(
-                { pasientNavn: "Test Testesen", type: "Blodprøve", dato: "30.11.2026", status: "Bestilt" },
-                { pasientNavn: "Kari Nordmann", type: "Urinprøve", dato: "29.11.2026", status: "Svar klart", svar: "Normale verdier." },
-                { pasientNavn: "Ola Hansen", type: "Røntgen", dato: "28.11.2026", status: "Bestilt" }
-            );
-            localStorage.setItem('bestillingerSeedet', '1');
-        }
-
-        // Gamle bestillinger uten id får en
-        bestillinger.forEach(b => b.id ??= nyId());
-
-        const lagre = () => localStorage.setItem('bestillinger', JSON.stringify(bestillinger));
-        lagre();
-
-        function visListe() {
-            document.getElementById('liste').innerHTML = bestillinger.map(b => `
-                <tr data-id="${b.id}" data-status="${b.status}" style="cursor: pointer;">
-                    <td>${esc(b.pasientNavn)}</td><td>${esc(b.type)}</td><td>${b.dato}</td>
-                    <td>${esc(b.bestiltAv ?? '–')}</td>
-                    <td><span class="badge ${badge(b.status)}">${b.status}</span></td>
-                </tr>`).join('');
-            oppdater();
-        }
-
-        // Åpne prøven ved klikk på rad
-        const provModal = new bootstrap.Modal(document.getElementById('provModal'));
-        let valgt = null;
-
-        document.getElementById('liste').addEventListener('click', e => {
-            const rad = e.target.closest('tr[data-id]');
-            if (!rad) return;
-            valgt = bestillinger.find(b => b.id === rad.dataset.id);
-
-            document.getElementById('provTittel').textContent = valgt.type;
-            document.getElementById('provPasient').textContent = valgt.pasientNavn;
-            document.getElementById('provDato').textContent = valgt.dato;
-            document.getElementById('provBestiltAv').textContent = valgt.bestiltAv ?? '–';
-            document.getElementById('provStatus').innerHTML =
-                `<span class="badge ${badge(valgt.status)}">${valgt.status}</span>`;
-            document.getElementById('provSvar').value = valgt.svar ?? '';
-            provModal.show();
-        });
-
-        // Lagre svar
-        document.getElementById('svarSkjema').addEventListener('submit', e => {
-            e.preventDefault();
-            valgt.svar = document.getElementById('provSvar').value.trim();
-            valgt.status = 'Svar klart';
-            lagre();
-            visListe();
-            provModal.hide();
-        });
-
-        visListe();
-
+        // ---------- Start ----------
+        lastProver();
         visPakker();
     </script>
 }
