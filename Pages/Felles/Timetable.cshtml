@@ -95,15 +95,25 @@
                     <div id="timeFeil" class="alert alert-danger d-none"></div>
                     <p class="text-muted small mb-3" id="timeInfo"></p>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-sm-7">
-                            <label for="pasientNavn" class="form-label">Pasient</label>
-                            <input type="text" class="form-control" id="pasientNavn" required>
-                            <div class="invalid-feedback">Skriv inn pasientens navn.</div>
+                    <!-- PASIENT: søk opp en pasient som finnes -->
+                    <div class="mb-3">
+                        <label for="pasientSok" class="form-label">Pasient</label>
+
+                        <!-- Søkefelt (vises når ingen pasient er valgt) -->
+                        <div id="sokBoks">
+                            <input type="text" class="form-control" id="pasientSok" autocomplete="off"
+                                   placeholder="Søk på navn, fødselsdato eller personnummer">
+                            <div class="invalid-feedback">Velg en pasient.</div>
+                            <div id="sokResultat" class="list-group mt-1"></div>
                         </div>
-                        <div class="col-sm-5">
-                            <label for="pasientFodt" class="form-label">Fødselsdato</label>
-                            <input type="date" class="form-control" id="pasientFodt">
+
+                        <!-- Valgt pasient (vises når en pasient er valgt) -->
+                        <div id="valgtBoks" class="d-none border rounded p-2 d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-semibold" id="valgtNavn"></div>
+                                <div class="small text-muted" id="valgtFodt"></div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="byttPasient">Bytt</button>
                         </div>
                     </div>
 
@@ -114,19 +124,14 @@
                         <div class="invalid-feedback">Skriv inn årsak til timen.</div>
                     </div>
 
-                    <div class="mb-3">
-                        <label for="notat" class="form-label">Notat til lege</label>
-                        <textarea class="form-control" id="notat" rows="3"></textarea>
-                    </div>
-
                     <div>
                         <span class="form-label d-block">Hastegrad</span>
                         <div class="btn-group w-100" role="group" aria-label="Hastegrad">
-                            <input type="radio" class="btn-check" name="hastegrad" id="hastVanlig" value="vanlig" autocomplete="off" checked>
-                            <label class="btn btn-outline-primary" for="hastVanlig">Vanlig</label>
+                            <input type="radio" class="btn-check" name="farge" id="fargeVanlig" value="Vanlig" autocomplete="off" checked>
+                            <label class="btn btn-outline-primary" for="fargeVanlig">Vanlig</label>
 
-                            <input type="radio" class="btn-check" name="hastegrad" id="hastHaster" value="haster" autocomplete="off">
-                            <label class="btn btn-outline-danger" for="hastHaster">Haster</label>
+                            <input type="radio" class="btn-check" name="farge" id="fargeHaster" value="Haster" autocomplete="off">
+                            <label class="btn btn-outline-danger" for="fargeHaster">Haster</label>
                         </div>
                     </div>
                 </div>
@@ -148,32 +153,37 @@
     // ---------- API ----------
     async function hentLeger() {
         try {
-            const svar = await fetch("/leger");
+            const svar = await fetch("/doctors");
+            if (svar.status === 401) { window.location.href = "/Login"; return []; }
             if (!svar.ok) {
                 console.error("Kunne ikke hente leger:", svar.status);
                 return [];
             }
-            return await svar.json();
+            const leger = await svar.json();
+            return leger.map(l => ({ id: l.id, navn: `Dr. ${l.fornavn} ${l.etternavn}` }));
         } catch (feil) {
             console.error("Fikk ikke kontakt med serveren:", feil);
             return [];
         }
     }
 
-    // Timene for valgt lege + dato, hentet fra serveren
+    // Timene for valgt lege + dato. Backend gir alle timer, så vi filtrerer her.
+    // Hver time får et ekstra felt "tid" ("08:30") laget fra "tidspunkt" ("2026-12-10T08:30:00").
     let timer = [];
 
     async function lastTimer() {
         if (!velgLege.value) { timer = []; return; }
         try {
-            const url = `/timer?legeId=${encodeURIComponent(velgLege.value)}&dato=${velgDato.value}`;
-            const svar = await fetch(url);
+            const svar = await fetch("/appointments");
             if (!svar.ok) {
                 console.error("Kunne ikke hente timer:", svar.status);
                 timer = [];
                 return;
             }
-            timer = await svar.json();
+            const alle = await svar.json();
+            timer = alle
+                .filter(t => t.doctorId == velgLege.value && t.tidspunkt.startsWith(velgDato.value))
+                .map(t => ({ ...t, tid: t.tidspunkt.slice(11, 16) }));
         } catch (feil) {
             console.error("Fikk ikke kontakt med serveren:", feil);
             timer = [];
@@ -186,7 +196,7 @@
         tegn();
     }
 
-    // ---------- Dato-hjelpere ----------
+    // ---------- Hjelpere ----------
     const iDagStr = () => new Date().toLocaleDateString("sv-SE"); // gir YYYY-MM-DD
 
     function flyttDag(datoStr, antall) {
@@ -198,6 +208,17 @@
     function penDato(datoStr) {
         return new Date(datoStr + "T00:00").toLocaleDateString("nb-NO",
             { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    }
+
+    // "1990-05-12" eller "1990-05-12T00:00:00" → "12.5.1990"
+    function kortDato(iso) {
+        if (!iso) return "";
+        return new Date(String(iso).slice(0, 10) + "T00:00").toLocaleDateString("nb-NO");
+    }
+
+    function pasientNavnAv(p) {
+        if (!p) return "Ukjent pasient";
+        return [p.fornavn, p.mellomnavn, p.etternavn].filter(Boolean).join(" ");
     }
 
     // ---------- Elementer ----------
@@ -214,16 +235,22 @@
     const modalTittel  = document.getElementById("timeModalTittel");
     const timeInfo     = document.getElementById("timeInfo");
     const timeFeil     = document.getElementById("timeFeil");
-    const pasientNavn  = document.getElementById("pasientNavn");
-    const pasientFodt  = document.getElementById("pasientFodt");
     const arsak        = document.getElementById("arsak");
-    const notat        = document.getElementById("notat");
     const lagreKnapp   = document.getElementById("lagreKnapp");
     const avbestillKnapp = document.getElementById("avbestillKnapp");
 
+    const sokBoks      = document.getElementById("sokBoks");
+    const pasientSok   = document.getElementById("pasientSok");
+    const sokResultat  = document.getElementById("sokResultat");
+    const valgtBoks    = document.getElementById("valgtBoks");
+    const valgtNavn    = document.getElementById("valgtNavn");
+    const valgtFodt    = document.getElementById("valgtFodt");
+    const byttPasient  = document.getElementById("byttPasient");
+
     // Hvilken rute modalen gjelder akkurat nå
     let aktivTid = null;
-    let aktivTime = null; // null = ny booking
+    let aktivTime = null;     // null = ny booking
+    let valgtPasient = null;  // pasient-objektet som er valgt i søket
 
     function visFeil(tekst) {
         timeFeil.textContent = tekst;
@@ -280,44 +307,94 @@
                 return;
             }
 
-            tr.classList.add(time.haster ? "tt-haster" : "tt-vanlig");
+            const haster = time.farge === "Haster";
+            tr.classList.add(haster ? "tt-haster" : "tt-vanlig");
 
-            // Pasient + fødselsdato
+            // Pasient + fødselsdato (kommer fra pasienten timen er koblet til)
             const navn = document.createElement("div");
             navn.className = "fw-semibold";
-            navn.textContent = time.pasient;
+            navn.textContent = pasientNavnAv(time.patient);
             pasTd.appendChild(navn);
-            if (time.fodt) {
+            if (time.patient?.fodselsdato) {
                 const fodt = document.createElement("div");
                 fodt.className = "small text-muted";
-                fodt.textContent = "Født " + new Date(time.fodt + "T00:00").toLocaleDateString("nb-NO");
+                fodt.textContent = "Født " + kortDato(time.patient.fodselsdato);
                 pasTd.appendChild(fodt);
             }
 
-            // Årsak + notat (notat kuttes med ... hvis det er langt)
             const ars = document.createElement("div");
             ars.textContent = time.arsak;
             arsTd.appendChild(ars);
-            if (time.notat) {
-                const not = document.createElement("div");
-                not.className = "small text-muted text-truncate tt-notat";
-                not.textContent = time.notat;
-                not.title = time.notat; // hele notatet ved hover
-                arsTd.appendChild(not);
-            }
 
-            // Type-merke
             const badge = document.createElement("span");
-            badge.className = "badge " + (time.haster ? "bg-danger" : "bg-primary");
-            badge.textContent = time.haster ? "Haster" : "Vanlig";
+            badge.className = "badge " + (haster ? "bg-danger" : "bg-primary");
+            badge.textContent = haster ? "Haster" : "Vanlig";
             typeTd.appendChild(badge);
         });
 
-        const antallHaster = timer.filter(t => t.haster).length;
+        const antallHaster = timer.filter(t => t.farge === "Haster").length;
         oppsummering.textContent =
             `${penDato(velgDato.value)} · ${timer.length} av ${rader.length} timer booket` +
             (antallHaster ? ` · ${antallHaster} haster` : "");
     }
+
+    // ---------- Pasientsøk ----------
+    function velgPasient(p) {
+        valgtPasient = p;
+        if (p) {
+            valgtNavn.textContent = pasientNavnAv(p);
+            valgtFodt.textContent = p.fodselsdato ? "Født " + kortDato(p.fodselsdato) : "";
+        }
+        sokBoks.classList.toggle("d-none", !!p);
+        valgtBoks.classList.toggle("d-none", !p);
+        pasientSok.value = "";
+        pasientSok.classList.remove("is-invalid");
+        sokResultat.replaceChildren();
+    }
+
+    // Vent 250 ms etter siste tastetrykk før vi søker, så vi ikke spør serveren for hver bokstav
+    let sokTimer = null;
+    pasientSok.addEventListener("input", () => {
+        pasientSok.classList.remove("is-invalid");
+        clearTimeout(sokTimer);
+        sokTimer = setTimeout(sokPasient, 250);
+    });
+
+    async function sokPasient() {
+        const q = pasientSok.value.trim();
+        sokResultat.replaceChildren();
+        if (q.length < 2) return;
+
+        try {
+            const svar = await fetch(`/patients/sok?q=${encodeURIComponent(q)}`);
+            if (!svar.ok) return;
+            const treff = await svar.json();
+
+            if (treff.length === 0) {
+                const ingen = document.createElement("div");
+                ingen.className = "list-group-item text-muted small";
+                ingen.textContent = "Ingen pasienter funnet";
+                sokResultat.appendChild(ingen);
+                return;
+            }
+
+            treff.forEach(p => {
+                const knapp = document.createElement("button");
+                knapp.type = "button";
+                knapp.className = "list-group-item list-group-item-action";
+                knapp.textContent = pasientNavnAv(p) + (p.fodselsdato ? ` · født ${kortDato(p.fodselsdato)}` : "");
+                knapp.addEventListener("click", () => velgPasient(p));
+                sokResultat.appendChild(knapp);
+            });
+        } catch (feil) {
+            console.error("Søk feilet:", feil);
+        }
+    }
+
+    byttPasient.addEventListener("click", () => {
+        velgPasient(null);
+        pasientSok.focus();
+    });
 
     // ---------- Modal ----------
     function apneModal(tid) {
@@ -334,23 +411,24 @@
             modalTittel.textContent = "Time";
             lagreKnapp.textContent = "Lagre endringer";
             avbestillKnapp.classList.remove("d-none");
-            pasientNavn.value = aktivTime.pasient;
-            pasientFodt.value = aktivTime.fodt || "";
-            arsak.value = aktivTime.arsak;
-            notat.value = aktivTime.notat || "";
-            document.getElementById(aktivTime.haster ? "hastHaster" : "hastVanlig").checked = true;
+            velgPasient(aktivTime.patient);
+            byttPasient.classList.add("d-none");   // backend endrer ikke pasient på en eksisterende time
+            arsak.value = aktivTime.arsak ?? "";
+            document.getElementById(aktivTime.farge === "Haster" ? "fargeHaster" : "fargeVanlig").checked = true;
         } else {
             modalTittel.textContent = "Ny time";
             lagreKnapp.textContent = "Book time";
             avbestillKnapp.classList.add("d-none");
             skjema.reset();
+            velgPasient(null);
+            byttPasient.classList.remove("d-none");
         }
 
         modal.show();
     }
 
     // Fokus på første felt når modalen er åpen
-    modalEl.addEventListener("shown.bs.modal", () => pasientNavn.focus());
+    modalEl.addEventListener("shown.bs.modal", () => (valgtPasient ? arsak : pasientSok).focus());
 
     // Klikk eller Enter på en rad
     rader.forEach(tr => {
@@ -360,9 +438,7 @@
         });
     });
 
-    skjema.querySelectorAll("input, textarea").forEach(el =>
-        el.addEventListener("input", () => el.classList.remove("is-invalid"))
-    );
+    arsak.addEventListener("input", () => arsak.classList.remove("is-invalid"));
 
     // ---------- Lagre: POST for ny time, PUT for endring ----------
     skjema.addEventListener("submit", async e => {
@@ -370,26 +446,28 @@
         timeFeil.classList.add("d-none");
 
         let gyldig = true;
-        [pasientNavn, arsak].forEach(felt => {
-            const tom = felt.value.trim() === "";
-            felt.classList.toggle("is-invalid", tom);
-            if (tom) gyldig = false;
-        });
+        if (!valgtPasient) {
+            pasientSok.classList.add("is-invalid");
+            gyldig = false;
+        }
+        if (arsak.value.trim() === "") {
+            arsak.classList.add("is-invalid");
+            gyldig = false;
+        }
         if (!gyldig) return;
 
-        const data = {
-            pasient: pasientNavn.value.trim(),
-            fodt: pasientFodt.value || null,
-            arsak: arsak.value.trim(),
-            notat: notat.value.trim() || null,
-            haster: document.getElementById("hastHaster").checked
-        };
+        const farge = skjema.querySelector("input[name=farge]:checked").value;
 
-        const url    = aktivTime ? `/timer/${aktivTime.id}` : "/timer";
+        const url    = aktivTime ? `/appointments/${aktivTime.id}` : "/appointments";
         const metode = aktivTime ? "PUT" : "POST";
-        const body   = aktivTime
-            ? { ...aktivTime, ...data }
-            : { ...data, legeId: Number(velgLege.value), dato: velgDato.value, tid: aktivTid };
+        const body   = {
+            patientId: valgtPasient.id,
+            doctorId: Number(velgLege.value),
+            tidspunkt: aktivTime ? aktivTime.tidspunkt : `${velgDato.value}T${aktivTid}:00`,
+            arsak: arsak.value.trim(),
+            farge: farge,
+            proveTypeIds: []
+        };
 
         lagreKnapp.disabled = true;
         try {
@@ -399,13 +477,11 @@
                 body: JSON.stringify(body)
             });
 
-            if (svar.status === 409) {
-                visFeil("Noen har nettopp booket dette tidspunktet.");
-                await oppdater();
-                return;
-            }
             if (!svar.ok) {
-                visFeil(await svar.text() || `Kunne ikke lagre (${svar.status}).`);
+                const tekst = await svar.text();
+                console.error(svar.status, tekst);
+                visFeil(tekst || `Kunne ikke lagre (${svar.status}).`);
+                await oppdater();   // i tilfelle noen andre har booket tiden i mellomtiden
                 return;
             }
 
@@ -418,13 +494,17 @@
         }
     });
 
-    // ---------- Avbestill: DELETE ----------
+    // ---------- Avbestill: DELETE (krever at backend har [HttpDelete("{id}")]) ----------
     avbestillKnapp.addEventListener("click", async () => {
         if (!aktivTime) return;
-        if (!confirm(`Avbestille timen til ${aktivTime.pasient} kl. ${aktivTime.tid}?`)) return;
+        if (!confirm(`Avbestille timen til ${pasientNavnAv(aktivTime.patient)} kl. ${aktivTime.tid}?`)) return;
 
         try {
-            const svar = await fetch(`/timer/${aktivTime.id}`, { method: "DELETE" });
+            const svar = await fetch(`/appointments/${aktivTime.id}`, { method: "DELETE" });
+            if (svar.status === 405) {
+                visFeil("Avbestilling er ikke laget i backend ennå.");
+                return;
+            }
             if (!svar.ok && svar.status !== 404) {
                 visFeil(`Kunne ikke avbestille (${svar.status}).`);
                 return;
