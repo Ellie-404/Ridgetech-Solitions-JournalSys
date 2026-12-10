@@ -145,7 +145,7 @@
                 mellomnavn: v('Mellomnavn'),
                 etternavn: v('Etternavn'),
                 fodselsdato: v('Fodselsdato'),
-                personnummer: dag + mnd + aar.slice(2) + v('Personnummer'),
+                personnummer: v('Personnummer'),
                 adresse: v('Adresse'),
                 postNr: v('PostNr'),
                 kommune: v('Kommune'),
@@ -162,7 +162,7 @@
                 tidligereSykdommer: v('TidligereSykdommer')
             };
 
-            const svar = await fetch('/api/patients', {
+            const svar = await fetch('/patients', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(pasient)
