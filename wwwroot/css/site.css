@@ -109,14 +109,3 @@ body.jul {
     background-attachment: fixed;
 }
 
-body.jul .header::after {
-    content: "";
-    position: absolute;
-    top: 100%;           /* rett under bunnen av headeren */
-    left: 0;
-    width: 100%;
-    height: 60px;
-    background: url('/img/ornaments.png') repeat-x left top / auto 60px;
-    pointer-events: none;
-    z-index: 10;         /* over innholdet under */
-}
