@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
 using JournalSys.Services;
@@ -8,6 +9,7 @@ namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("appointments")]
+[Authorize(Policy = "Klinikk")]
 public class AppointmentsController : ControllerBase
 {
     private readonly JournalDbContext _db;
@@ -59,6 +61,8 @@ public class AppointmentsController : ControllerBase
                 PatientId = time.PatientId,
                 DoctorId = time.DoctorId
             });
+
+            await _historikk.Logg(time.PatientId, time.DoctorId, "Prøve bestilt", type.Navn);
         }
         await _db.SaveChangesAsync();
 
@@ -76,7 +80,7 @@ public class AppointmentsController : ControllerBase
         if (!legeFinnes)
             return BadRequest("Lege finnes ikke.");
 
-        var opptatt = await _db.Appointments.AnyAsync(a => 
+        var opptatt = await _db.Appointments.AnyAsync(a =>
         a.Id != id &&
         a.DoctorId == oppdatert.DoctorId &&
         a.Tidspunkt == oppdatert.Tidspunkt);
@@ -95,7 +99,7 @@ public class AppointmentsController : ControllerBase
 
         await _historikk.Logg(time.PatientId, time.DoctorId, "Time endret",
             $"Tidspunkt endret fra {gammeltTidspunkt:dd.MM.yyyy HH:mm} til {time.Tidspunkt:dd.MM.yyyy HH:mm}: {time.Arsak}");
-        
+
         return time;
     }
 }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
+using JournalSys.Services;
 
 namespace JournalSys.Controllers;
 
@@ -50,7 +51,7 @@ public class PatientsController : ControllerBase
     // GET /patients/sok?q=...
     // Søker i personnummer, fødselsdato, navn og telefon blant synlige pasienter.
     // Tomt søk gir tom liste, og svaret begrenses til 20 treff.
-    [HttpGet("sok")]
+ [HttpGet("sok")]
     public async Task<List<Patient>> Sok(string q = "")
     {
         q = q.Trim();
@@ -79,17 +80,20 @@ public class PatientsController : ControllerBase
             string.IsNullOrWhiteSpace(pasient.Etternavn))
             return BadRequest("Fornavn og etternavn må fylles ut.");
 
-        if (pasient.Personnummer.Length != 11 || !pasient.Personnummer.All(char.IsDigit))
-            return BadRequest("Personnummer må være 11 siffer.");
+        if (pasient.Personnummer.Length != 5 || !pasient.Personnummer.All(char.IsDigit))
+            return BadRequest("Personnummer må være 5 siffer.");
 
         // Overstyrer det klienten sender, så ingen kan opprette pasienter på vegne av andre
         pasient.KopiAvId = null;
         pasient.Eier = User.IsInRole("Sekretaer") ? User.Identity?.Name : null;
 
+        // To personer kan ha samme 5 siffer hvis de er født ulike dager, så vi sjekker begge
         var duplikat = await _db.Patients.AnyAsync(p =>
-            p.Personnummer == pasient.Personnummer && p.Eier == pasient.Eier);
+            p.Fodselsdato == pasient.Fodselsdato &&
+            p.Personnummer == pasient.Personnummer &&
+            p.Eier == pasient.Eier);
         if (duplikat)
-            return BadRequest("Det finnes allerede en pasient med dette personnummeret.");
+            return BadRequest("Det finnes allerede en pasient med denne fødselsdatoen og dette personnummeret.");
 
         _db.Patients.Add(pasient);
         await _db.SaveChangesAsync();

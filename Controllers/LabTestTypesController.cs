@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
+using JournalSys.Services;
 
 namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("labtesttypes")]
+[Authorize(Policy = "Klinikk")]
 public class LabTestTypesController : ControllerBase
 {
     private readonly JournalDbContext _db;

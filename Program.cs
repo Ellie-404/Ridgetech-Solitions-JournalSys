@@ -74,6 +74,8 @@ builder.Services.AddScoped<JournalSys.Services.HistoryService>();
 
 builder.Services.AddHttpContextAccessor();
 
+builder.Services.AddScoped<JournalSys.Services.PatientAccess>();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())

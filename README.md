@@ -1,3 +1,5 @@
+https://helsejournal.imavgs.no/
+
 # JournalSys
 
 Journalsystem for en helseinstitusjon, laget som skoleprosjekt. Systemet lar Sekretaerer og leger administrere pasienter, timer, prøver og notater.

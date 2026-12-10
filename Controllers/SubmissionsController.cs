@@ -3,11 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
+using JournalSys.Services;
 
 namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("submissions")]
+[Authorize(Policy = "Klinikk")]
 public class SubmissionsController : ControllerBase
 {
     private readonly JournalDbContext _db;

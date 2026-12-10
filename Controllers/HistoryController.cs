@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using JournalSys.Data;
 using JournalSys.Models;
+using JournalSys.Services;
 
 namespace JournalSys.Controllers;
 
 [ApiController]
 [Route("history")]
+[Authorize(Policy = "Klinikk")]
 public class HistoryController : ControllerBase
 {
     private readonly JournalDbContext _db;
@@ -31,7 +34,7 @@ public class HistoryController : ControllerBase
     {
         var pasientFinnes = await _db.Patients.AnyAsync(p => p.Id == oppforing.PatientId);
         if (!pasientFinnes)
-            BadRequest("Pasient finnes ikke.");
+            return BadRequest("Pasient finnes ikke.");
 
         _db.HistoryEntries.Add(oppforing);
         await _db.SaveChangesAsync();
