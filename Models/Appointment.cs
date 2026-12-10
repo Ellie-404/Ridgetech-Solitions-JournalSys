@@ -17,4 +17,5 @@ public class Appointment
     public Doctor? Doctor { get; set; }
     public string Farge { get; set; } = "Vanlig";
     public string OpprettetAv { get; set; } = "";
+    public bool Avbestilt { get; set; } = false;
 }

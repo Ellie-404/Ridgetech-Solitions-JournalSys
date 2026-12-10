@@ -47,6 +47,7 @@ public class AppointmentsController : ControllerBase
 
         var overlapp = await _db.Appointments.AnyAsync(a =>
             a.DoctorId == doctorId &&
+            !a.Avbestilt &&
             (ignorerId == null || a.Id != ignorerId) &&
             a.Tidspunkt > nyStart.AddMinutes(-TimeLengdeMinutter) &&
             a.Tidspunkt < nySlutt);
@@ -138,5 +139,21 @@ public class AppointmentsController : ControllerBase
             $"Tidspunkt endret fra {gammeltTidspunkt:dd.MM.yyyy HH:mm} til {time.Tidspunkt:dd.MM.yyyy HH:mm}: {time.Arsak}");
 
         return time;
+    }
+
+    // Markerer timen som avbestilt (slettes ikke), og logger det i historikken.
+    [HttpDelete("{id}/avbestill")]
+    public async Task<IActionResult> Avbestill(int id)
+    {
+        var time = await _db.Appointments.FindAsync(id);
+        if (time == null) return NotFound();
+        if (time.Avbestilt) return BadRequest("Timen er allerede avbestilt.");
+
+        time.Avbestilt = true;
+        await _db.SaveChangesAsync();
+
+        await _historikk.Logg(time.PatientId, time.DoctorId, "Time avbestilt",
+            $"Time {time.Tidspunkt:dd.MM.yyyy HH:mm}: {time.Arsak}");        
+        return NoContent();
     }
 }
