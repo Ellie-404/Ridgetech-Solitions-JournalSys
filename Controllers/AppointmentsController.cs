@@ -79,6 +79,10 @@ public class AppointmentsController : ControllerBase
         if (!pasientFinnes || !legeFinnes)
             return BadRequest("Pasient eller lege finnes ikke.");
 
+        var pasientAktiv = await _db.Patients.AnyAsync(p => p.Id == time.PatientId && p.Aktiv);
+        if (!pasientAktiv)
+            return BadRequest("Pasienten er deaktivert og kan ikke endres.");
+
         var feil = await SjekkTidspunkt(time.DoctorId, time.Tidspunkt);
         if (feil != null)
             return BadRequest(feil);
@@ -122,6 +126,10 @@ public class AppointmentsController : ControllerBase
         if (!legeFinnes)
             return BadRequest("Lege finnes ikke.");
 
+        var pasientAktiv = await _db.Patients.AnyAsync(p => p.Id == time.PatientId && p.Aktiv);
+        if (!pasientAktiv)
+            return BadRequest("Pasienten er deaktivert og kan ikke endres.");
+
         var feil = await SjekkTidspunkt(oppdatert.DoctorId, oppdatert.Tidspunkt, id);
         if (feil != null)
             return BadRequest(feil);
@@ -149,11 +157,15 @@ public class AppointmentsController : ControllerBase
         if (time == null) return NotFound();
         if (time.Avbestilt) return BadRequest("Timen er allerede avbestilt.");
 
+        var pasientAktiv = await _db.Patients.AnyAsync(p => p.Id == time.PatientId && p.Aktiv);
+        if (!pasientAktiv)
+            return BadRequest("Pasienten er deaktivert og kan ikke endres.");
+
         time.Avbestilt = true;
         await _db.SaveChangesAsync();
 
         await _historikk.Logg(time.PatientId, time.DoctorId, "Time avbestilt",
-            $"Time {time.Tidspunkt:dd.MM.yyyy HH:mm}: {time.Arsak}");        
+            $"Time {time.Tidspunkt:dd.MM.yyyy HH:mm}: {time.Arsak}");
         return NoContent();
     }
 }

@@ -50,6 +50,10 @@ public class NotesController : ControllerBase
         if (!pasientFinnes || !legeFinnes)
             return BadRequest("Lege eller pasient finnes ikke.");
 
+        var pasientAktiv = await _db.Patients.AnyAsync(p => p.Id == notat.PatientId && p.Aktiv);
+        if (!pasientAktiv)
+            return BadRequest("Pasienten er deaktivert og kan ikke endres.");
+
         notat.OpprettetAv = User.Identity?.Name ?? "";
 
         _db.DoctorNotes.Add(notat);

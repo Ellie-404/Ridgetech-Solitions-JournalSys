@@ -34,4 +34,5 @@ public class Patient
     // Elevkopier: Eier er brukernavnet, KopiAvId peker på malpasienten
     public string? Eier { get; set; }
     public int? KopiAvId { get; set; }
+    public bool Aktiv { get; set; } = false;
 }

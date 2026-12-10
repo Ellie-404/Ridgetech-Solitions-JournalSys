@@ -64,32 +64,37 @@ public class PatientsController : ControllerBase
             .ToListAsync();
     }
 
-// GET /patients/{id}/profil
-// Pasienten med notater, timer og prøver, så alt vises på ett sted.
-[HttpGet("{id}/profil")]
-public async Task<IActionResult> Profil(int id)
-{
-    var pasient = await SynligePasienter().FirstOrDefaultAsync(p => p.Id == id);
-    if (pasient == null) return NotFound();
+    // GET /patients/{id}/profil
+    // Pasienten med notater, timer og prøver, så alt vises på ett sted.
+    [HttpGet("{id}/profil")]
+    public async Task<IActionResult> Profil(int id)
+    {
+        var pasient = await SynligePasienter().FirstOrDefaultAsync(p => p.Id == id);
+        if (pasient == null) return NotFound();
 
-    var notater = await _db.DoctorNotes.Where(n => n.PatientId == id)
-        .OrderByDescending(n => n.Opprettet)
-        .Select(n => new { n.Id, n.Tekst, n.Opprettet, n.OpprettetAv })
-        .ToListAsync();
+        var notater = await _db.DoctorNotes.Where(n => n.PatientId == id)
+            .OrderByDescending(n => n.Opprettet)
+            .Select(n => new { n.Id, n.Tekst, n.Opprettet, n.OpprettetAv })
+            .ToListAsync();
 
-    var timer = await _db.Appointments.Where(a => a.PatientId == id)
-        .OrderByDescending(a => a.Tidspunkt)
-        .Select(a => new { a.Id, a.Tidspunkt, a.Arsak, a.Farge, a.OpprettetAv })
-        .ToListAsync();
+        var timer = await _db.Appointments.Where(a => a.PatientId == id)
+            .OrderByDescending(a => a.Tidspunkt)
+            .Select(a => new { a.Id, a.Tidspunkt, a.Arsak, a.Farge, a.OpprettetAv })
+            .ToListAsync();
 
-    var prover = await _db.LabTests.Where(t => t.PatientId == id)
-        .OrderByDescending(t => t.BestiltTidspunkt)
-        .Select(t => new { t.Id, t.Type, t.BestiltTidspunkt,
-                           svar = t.Resultat != null ? t.Resultat.Svar : null })
-        .ToListAsync();
+        var prover = await _db.LabTests.Where(t => t.PatientId == id)
+            .OrderByDescending(t => t.BestiltTidspunkt)
+            .Select(t => new
+            {
+                t.Id,
+                t.Type,
+                t.BestiltTidspunkt,
+                svar = t.Resultat != null ? t.Resultat.Svar : null
+            })
+            .ToListAsync();
 
-    return Ok(new { pasient, notater, timer, prover });
-}
+        return Ok(new { pasient, notater, timer, prover });
+    }
 
     // POST /patients
     // Oppretter en ny pasient som er felles for alle innloggede brukere.
@@ -118,5 +123,19 @@ public async Task<IActionResult> Profil(int id)
         _db.Patients.Add(pasient);
         await _db.SaveChangesAsync();
         return pasient;
+    }
+
+    // PUT /patients/{id}/aktiv?aktiv=false
+    // Deaktiverer eller reaktiverer en pasient. Deaktivert pasient vises, men kan ikke endres. Bare admin.
+    [HttpPut("{id}/aktiv")]
+    [Authorize(Policy = "KunAdmin")]
+    public async Task<IActionResult> SettAktiv(int id, bool aktiv)
+    {
+        var pasient = await _db.Patients.FindAsync(id);
+        if (pasient == null) return NotFound();
+
+        pasient.Aktiv = aktiv;
+        await _db.SaveChangesAsync();
+        return NoContent();
     }
 }

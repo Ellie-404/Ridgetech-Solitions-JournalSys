@@ -55,6 +55,10 @@ public class LabTestsController : ControllerBase
         if (!pasientFinnes || !legeFinnes)
             return BadRequest("Pasient eller lege finnes ikke.");
 
+        var pasientAktiv = await _db.Patients.AnyAsync(p => p.Id == prove.PatientId && p.Aktiv);
+        if (!pasientAktiv)
+            return BadRequest("Pasienten er deaktivert og kan ikke endres.");
+
         _db.LabTests.Add(prove);
         await _db.SaveChangesAsync();
 

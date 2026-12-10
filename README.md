@@ -2,8 +2,8 @@ https://helsejournal.imavgs.no/
 
 # JournalSys
 
-Journalsystem for en helseinstitusjon, laget som skoleprosjekt. Systemet lar Sekretaerer og leger administrere pasienter, timer, prøver og notater.
-Alle pasienter og leger er fiktive.
+Journalsystem for en helseinstitusjon, laget som skoleprosjekt. Systemet lar sekretærer og leger administrere pasienter, timer, prøver og notater.
+Alle pasienter og leger er fiktive. Bruk aldri ekte personer eller ekte personnumre.
 
 ## Teknologi
 
@@ -21,33 +21,34 @@ cd Ridgetech-Solitions-JournalSys
 dotnet run
 ```
 
-Addressen står i terminalen (`Now listening on`).
+Adressen står i terminalen (`Now listening on`).
 Databasen `journal.db` lages automatisk første gang.
 Endrer du en modell, må `journal.db` slettes (vi bruker ikke migrations ennå).
 
 ### Testbrukere (kun Development)
 
-| Brukernavn | Passord    | Rolle   |
-|------------|------------|---------|
-| admin      | Admin1234! | Admin   |
-| lege       | Lege1234!  | Lege    |
-| Sekretaer   | Sekr1234! | Sekretaer|
+| Brukernavn | Passord    | Rolle     |
+|------------|------------|-----------|
+| admin      | Admin1234! | Admin     |
+| lege       | Lege1234!  | Lege      |
+| Sekretaer  | Sekr1234!  | Sekretaer |
 
 Disse lages bare når `ASPNETCORE_ENVIRONMENT=Development`.
 
 ## Roller
 
-**Lege** og **Sekretaer**: lik tilgang til pasienter, timer, prøver, notater og historikk.
-**Admin** (lærer): kan i tillegg lage oppgaver og rette besvarelser.
+- **Lege** og **Sekretaer**: lik tilgang til pasienter, timer, prøver og notater.
+- **Admin** (lærer): kan i tillegg administrere brukere, deaktivere pasienter og se historikken.
 
 ## Funksjoner
 
-- Opprette, søke etter pasienter.
-- Timebebok med valgt leges tilgjengelighet, fargemerking, notering og redigering
-- Prøvekatalog og prøvesvar, kunne legge til nye type prøver / prøvepakker
+- Opprette, søke etter og deaktivere pasienter (søk på fødselsdato, personnummer og navn)
+- Pasientprofil med notater, timer og prøver, med oversikt over hvem som la til hva
+- Timebestilling per lege: 30 minutter, 08:00 til 17:00, ingen overlapp, prioritet (Ledig, Vanlig, Haster), redigering og avbestilling
+- Prøvekatalog og prøvesvar
 - Legenotater
-- Automatisk historikk (ikke implementert)
-- Prøveform: lærer lager oppgaver, elever leverer og lærer retter (ikke implementert)
+- Automatisk historikk (bare synlig for admin)
+- Brukeradministrasjon: opprette, redigere og deaktivere brukere
 
 ## Deployment
 
@@ -58,7 +59,7 @@ Disse lages bare når `ASPNETCORE_ENVIRONMENT=Development`.
 | `JOURNAL_ADMIN_PASSORD` | **Påkrevd.** Passord til brukeren `admin` ved første oppstart. Uten den lages ingen brukere |
 | `ASPNETCORE_URLS` | Porten appen lytter på, f.eks. `http://+:8080` |
 | `ASPNETCORE_ENVIRONMENT` | Skal **ikke** være `Development` på serveren |
-| HTTPS | Appen har HTTPS-redirect. [Beskriv reverse proxy/sertifikat] |
+| HTTPS | Appen har HTTPS-redirect. [Fyll ut sammen med OPS: reverse proxy/sertifikat] |
 
 Admin-brukeren lages bare hvis `Users`-tabellen er tom. Settes passordet etter at databasen allerede finnes, må `journal.db` slettes først.
 
@@ -70,13 +71,14 @@ Start med tom database. Ingen andre eksterne tjenester trengs.
 Controllers/   API-endepunkter
 Models/        Databasemodeller (blir tabeller)
 Data/          JournalDbContext
-Services/      HistoryService, PatientGenerator
+Services/      HistoryService
 Pages/         Razor Pages (frontend)
 wwwroot/       CSS, JS, bilder
 ```
 
 ## Kjente begrensninger
 
-Ingen migrations: databasen må slettes ved modellendringer
-[Utlogging, brukeradministrasjon, frontend-sider som mangles]
-Alle innloggede leger og Sekretaerer ser alle pasienter
+- Ingen migrations: databasen må slettes ved modellendringer
+- Alle innloggede leger og sekretærer ser alle pasienter (i tråd med kundens ønske)
+- Brukernavn kan ikke endres etter opprettelse
+- Oppgaver og besvarelser (`Assignment`, `Submission`) er ikke i bruk
