@@ -92,6 +92,7 @@
                 </div>
 
                 <div class="modal-body">
+                    <div id="timeFeil" class="alert alert-danger d-none"></div>
                     <p class="text-muted small mb-3" id="timeInfo"></p>
 
                     <div class="row g-3 mb-3">
@@ -142,30 +143,47 @@
 
 @section Scripts {
 <script>
-    // ---------- Lagring ----------
-    const TIMER_KEY = "timer";
     const VALGT_LEGE_KEY = "timetabellValgtLege";
 
-    // Brukes bare hvis det ikke finnes aktive leger i "brukere" (fra Brukere-siden)
-    const DEMO_LEGER = [
-        { id: "demo1", navn: "Dr. Hansen" },
-        { id: "demo2", navn: "Dr. Bjarte Bjartleif" },
-        { id: "demo3", navn: "Dr. Tester Turid" }
-    ];
-
-    function les(key) {
-        try { return JSON.parse(localStorage.getItem(key)) || []; }
-        catch { return []; }
+    // ---------- API ----------
+    async function hentLeger() {
+        try {
+            const svar = await fetch("/leger");
+            if (!svar.ok) {
+                console.error("Kunne ikke hente leger:", svar.status);
+                return [];
+            }
+            return await svar.json();
+        } catch (feil) {
+            console.error("Fikk ikke kontakt med serveren:", feil);
+            return [];
+        }
     }
-    function skriv(key, verdi) {
-        localStorage.setItem(key, JSON.stringify(verdi));
+
+    // Timene for valgt lege + dato, hentet fra serveren
+    let timer = [];
+
+    async function lastTimer() {
+        if (!velgLege.value) { timer = []; return; }
+        try {
+            const url = `/timer?legeId=${encodeURIComponent(velgLege.value)}&dato=${velgDato.value}`;
+            const svar = await fetch(url);
+            if (!svar.ok) {
+                console.error("Kunne ikke hente timer:", svar.status);
+                timer = [];
+                return;
+            }
+            timer = await svar.json();
+        } catch (feil) {
+            console.error("Fikk ikke kontakt med serveren:", feil);
+            timer = [];
+        }
     }
 
-    function hentLeger() {
-        const fraBrukere = les("brukere")
-            .filter(b => b.rolle === "Lege" && b.status === "Aktiv")
-            .map(b => ({ id: b.id, navn: `Dr. ${b.fornavn} ${b.etternavn}` }));
-        return fraBrukere.length ? fraBrukere : DEMO_LEGER;
+    // Hent timene på nytt fra serveren og tegn tabellen
+    async function oppdater() {
+        await lastTimer();
+        tegn();
     }
 
     // ---------- Dato-hjelpere ----------
@@ -195,6 +213,7 @@
     const skjema       = document.getElementById("timeSkjema");
     const modalTittel  = document.getElementById("timeModalTittel");
     const timeInfo     = document.getElementById("timeInfo");
+    const timeFeil     = document.getElementById("timeFeil");
     const pasientNavn  = document.getElementById("pasientNavn");
     const pasientFodt  = document.getElementById("pasientFodt");
     const arsak        = document.getElementById("arsak");
@@ -206,17 +225,24 @@
     let aktivTid = null;
     let aktivTime = null; // null = ny booking
 
+    function visFeil(tekst) {
+        timeFeil.textContent = tekst;
+        timeFeil.classList.remove("d-none");
+    }
+
     // ---------- Oppsett ----------
-    function fyllLegeValg() {
+    async function fyllLegeValg() {
         velgLege.innerHTML = "";
+        const leger = await hentLeger();
+
         const tom = document.createElement("option");
         tom.value = "";
-        tom.textContent = "Velg lege";
+        tom.textContent = leger.length ? "Velg lege" : "Ingen leger registrert";
         velgLege.appendChild(tom);
 
-        hentLeger().forEach(l => {
+        leger.forEach(l => {
             const opt = document.createElement("option");
-            opt.value = l.id;
+            opt.value = String(l.id);
             opt.textContent = l.navn;
             velgLege.appendChild(opt);
         });
@@ -228,17 +254,11 @@
     }
 
     // ---------- Tegn tabellen ----------
-    function timerForValgt() {
-        return les(TIMER_KEY).filter(t => t.legeId === velgLege.value && t.dato === velgDato.value);
-    }
-
     function tegn() {
         const harLege = velgLege.value !== "";
         tabellWrap.classList.toggle("d-none", !harLege);
         ingenLege.classList.toggle("d-none", harLege);
         if (!harLege) return;
-
-        const timer = timerForValgt();
 
         rader.forEach(tr => {
             const time = timer.find(t => t.tid === tr.dataset.tid);
@@ -302,9 +322,10 @@
     // ---------- Modal ----------
     function apneModal(tid) {
         aktivTid = tid;
-        aktivTime = timerForValgt().find(t => t.tid === tid) || null;
+        aktivTime = timer.find(t => t.tid === tid) || null;
 
         skjema.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
+        timeFeil.classList.add("d-none");
 
         const legeNavn = velgLege.options[velgLege.selectedIndex].textContent;
         timeInfo.textContent = `${legeNavn} · ${penDato(velgDato.value)} · kl. ${tid}`;
@@ -343,8 +364,10 @@
         el.addEventListener("input", () => el.classList.remove("is-invalid"))
     );
 
-    skjema.addEventListener("submit", e => {
+    // ---------- Lagre: POST for ny time, PUT for endring ----------
+    skjema.addEventListener("submit", async e => {
         e.preventDefault();
+        timeFeil.classList.add("d-none");
 
         let gyldig = true;
         [pasientNavn, arsak].forEach(felt => {
@@ -356,53 +379,75 @@
 
         const data = {
             pasient: pasientNavn.value.trim(),
-            fodt: pasientFodt.value,
+            fodt: pasientFodt.value || null,
             arsak: arsak.value.trim(),
-            notat: notat.value.trim(),
+            notat: notat.value.trim() || null,
             haster: document.getElementById("hastHaster").checked
         };
 
-        const alle = les(TIMER_KEY);
-        if (aktivTime) {
-            const i = alle.findIndex(t => t.id === aktivTime.id);
-            alle[i] = { ...alle[i], ...data };
-        } else {
-            alle.push({
-                id: Date.now().toString(),
-                legeId: velgLege.value,
-                dato: velgDato.value,
-                tid: aktivTid,
-                ...data,
-                opprettet: new Date().toISOString()
-            });
-        }
-        skriv(TIMER_KEY, alle);
+        const url    = aktivTime ? `/timer/${aktivTime.id}` : "/timer";
+        const metode = aktivTime ? "PUT" : "POST";
+        const body   = aktivTime
+            ? { ...aktivTime, ...data }
+            : { ...data, legeId: Number(velgLege.value), dato: velgDato.value, tid: aktivTid };
 
-        modal.hide();
-        tegn();
+        lagreKnapp.disabled = true;
+        try {
+            const svar = await fetch(url, {
+                method: metode,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(body)
+            });
+
+            if (svar.status === 409) {
+                visFeil("Noen har nettopp booket dette tidspunktet.");
+                await oppdater();
+                return;
+            }
+            if (!svar.ok) {
+                visFeil(await svar.text() || `Kunne ikke lagre (${svar.status}).`);
+                return;
+            }
+
+            modal.hide();
+            await oppdater();
+        } catch {
+            visFeil("Fikk ikke kontakt med serveren.");
+        } finally {
+            lagreKnapp.disabled = false;
+        }
     });
 
-    avbestillKnapp.addEventListener("click", () => {
+    // ---------- Avbestill: DELETE ----------
+    avbestillKnapp.addEventListener("click", async () => {
         if (!aktivTime) return;
         if (!confirm(`Avbestille timen til ${aktivTime.pasient} kl. ${aktivTime.tid}?`)) return;
-        skriv(TIMER_KEY, les(TIMER_KEY).filter(t => t.id !== aktivTime.id));
-        modal.hide();
-        tegn();
+
+        try {
+            const svar = await fetch(`/timer/${aktivTime.id}`, { method: "DELETE" });
+            if (!svar.ok && svar.status !== 404) {
+                visFeil(`Kunne ikke avbestille (${svar.status}).`);
+                return;
+            }
+            modal.hide();
+            await oppdater();
+        } catch {
+            visFeil("Fikk ikke kontakt med serveren.");
+        }
     });
 
     // ---------- Lege/dato-valg ----------
     velgLege.addEventListener("change", () => {
         sessionStorage.setItem(VALGT_LEGE_KEY, velgLege.value);
-        tegn();
+        oppdater();
     });
-    velgDato.addEventListener("change", tegn);
-    document.getElementById("forrigeDag").addEventListener("click", () => { velgDato.value = flyttDag(velgDato.value, -1); tegn(); });
-    document.getElementById("nesteDag").addEventListener("click",   () => { velgDato.value = flyttDag(velgDato.value,  1); tegn(); });
-    document.getElementById("iDag").addEventListener("click",       () => { velgDato.value = iDagStr(); tegn(); });
+    velgDato.addEventListener("change", oppdater);
+    document.getElementById("forrigeDag").addEventListener("click", () => { velgDato.value = flyttDag(velgDato.value, -1); oppdater(); });
+    document.getElementById("nesteDag").addEventListener("click",   () => { velgDato.value = flyttDag(velgDato.value,  1); oppdater(); });
+    document.getElementById("iDag").addEventListener("click",       () => { velgDato.value = iDagStr(); oppdater(); });
 
     // ---------- Start ----------
     velgDato.value = iDagStr();
-    fyllLegeValg();
-    tegn();
+    fyllLegeValg().then(oppdater);
 </script>
 }
