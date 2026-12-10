@@ -98,3 +98,14 @@ a{
     font-size: 16px;
   }
 }
+
+
+
+/* ----------------------------------------------V|Special|V---------------------------------- */
+
+body.jul {
+    background-image: url('/img/SnowFall.png');
+    background-size: cover;
+    background-attachment: fixed;
+}
+

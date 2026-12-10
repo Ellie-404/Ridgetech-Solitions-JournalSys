@@ -210,9 +210,12 @@
             });
 
             if (res.ok) {
-                window.location.href = "@Url.Page("/Felles/Users")";
+                window.location.href = redigerer
+                    ? "@Url.Page("/Admin/UserProfile")?id=" + encodeURIComponent(redigerId)
+                    : "@Url.Page("/Admin/Users")";
                 return;
             }
+
             if (res.status === 401) { window.location.href = "/Login"; return; }
             if (res.status === 403) { visServerFeil("Du har ikke tilgang til å administrere brukere."); return; }
             if (res.status === 409) {
@@ -230,5 +233,43 @@
             lagreKnapp.disabled = false;
         }
     }); 
+
+    // ---- Redigering: hent brukeren og fyll ut skjemaet ----
+    async function lastBrukerForRedigering() {
+        if (!redigerer) return;
+
+        // Gjør det tydelig at vi redigerer
+        document.title = "Rediger bruker";
+        document.querySelector("h1").textContent = "Rediger bruker";
+        document.getElementById("lagreKnapp").textContent = "Lagre endringer";
+        document.querySelector("label[for=passord]").textContent = "Nytt passord (la stå tomt for å beholde)";
+
+        // Samme henting som profilsiden: prøv én bruker, ellers finn i lista
+        let b = null;
+        try {
+            let res = await fetch(`/users/${encodeURIComponent(redigerId)}`);
+            if (res.ok) {
+                b = await res.json();
+            } else {
+                res = await fetch("/users");
+                if (res.ok) b = (await res.json()).find(x => String(x.id) === redigerId) ?? null;
+            }
+        } catch {}
+
+        if (!b) {
+            visServerFeil("Fant ikke brukeren som skal redigeres.");
+            return;
+        }
+
+        fornavn.value    = b.fornavn ?? "";
+        etternavn.value  = b.etternavn ?? "";
+        epost.value      = b.epost ?? "";
+        brukernavn.value = b.brukernavn ?? "";
+
+        const rolleRadio = skjema.querySelector(`input[name=rolle][value="${b.rolle}"]`);
+        if (rolleRadio) rolleRadio.checked = true;
+    }
+
+    lastBrukerForRedigering();
 </script>
 }

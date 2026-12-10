@@ -28,14 +28,14 @@
             <input type="date" class="form-control" id="Fodselsdato" required>
         </div>
         <div class="col-md-2">
-            <input type="text" class="form-control" id="Personnummer" placeholder="Personnummer" maxlength="5" required>
+            <input type="text" class="form-control" id="Personnummer" placeholder="Personnummer" maxlength="5" pattern="\d{5}" required>
         </div>
     </div>
 
     <label for="" class="form-label">Adresse</label>
     <div class="row g-2">
         <div class="col-md">
-            <input type="text" class="form-control" id="Adresse" placeholder="Adresse">
+            <input type="text" class="form-control" id="Adresse" placeholder="Adresse" required>
         </div>
         <div class="col-md-2">
             <input type="text" class="form-control" id="PostNr" placeholder="PostNr">
@@ -51,7 +51,7 @@
             <input type="text" class="form-control" id="Epost" placeholder="Epost@Epost.com">
         </div>
         <div class="col-md-2">
-            <input type="text" class="form-control" id="Mobilnummer" placeholder="Mobilnummer">
+            <input type="text" class="form-control" id="Mobilnummer" placeholder="Mobilnummer" required>
         </div>
     </div>
 
@@ -125,6 +125,7 @@
   <br />
 
   <div class="row g-2">
+    <p id="feilmelding" class="text-danger"></p>
     <button type="submit" class="col-md-2 btn btn-primary">Registrer pasient</button>
     <a asp-page="/Felles/PatientList" class="btn btn-outline-secondary col-md-2">Avbryt</a>
   </div>
@@ -133,26 +134,48 @@
 
 @section Scripts {
     <script>
-        document.getElementById('pasientSkjema').addEventListener('submit', e => {
+        document.getElementById('pasientSkjema').addEventListener('submit', async e => {
             e.preventDefault();
             const v = id => document.getElementById(id).value.trim();
-            const pasienter = JSON.parse(localStorage.getItem('pasienter')) ?? [];
-
             const [aar, mnd, dag] = v('Fodselsdato').split('-');
 
-            pasienter.push({
-                id: Math.max(1000, ...pasienter.map(p => p.id + 1)),
-                name: [v('Fornavn'), v('Mellomnavn'), v('Etternavn')].filter(Boolean).join(' '),
-                fnr: dag + mnd + aar.slice(2) + v('Personnummer'),
-                birthDate: v('Fodselsdato'),
+            // Navnene her må matche propertyene i Patient-modellen
+            const pasient = {
+                fornavn: v('Fornavn'),
+                mellomnavn: v('Mellomnavn'),
+                etternavn: v('Etternavn'),
+                fodselsdato: v('Fodselsdato'),
+                personnummer: v('Personnummer'),
+                adresse: v('Adresse'),
+                postNr: v('PostNr'),
+                kommune: v('Kommune'),
+                epost: v('Epost'),
+                telefon: v('Mobilnummer'),
                 kjonn: document.querySelector('input[name=kjonn]:checked')?.value ?? '',
                 sivilstatus: v('Sivilstatus'),
-                adresse: v('Adresse'), postnr: v('PostNr'), kommune: v('Kommune'),
-                epost: v('Epost'), mobil: v('Mobilnummer'),
-                fastlege: v('Fastlege'), allergier: v('Allergier')
+                arbeidsgiver: v('Arbeidsgiver'),
+                yrke: v('Yrke'),
+                fastlege: v('Fastlege'),
+                legekontor: v('Legekontor'),
+                allergier: v('Allergier'),
+                medisiner: v('Medisiner'),
+                tidligereSykdommer: v('TidligereSykdommer')
+            };
+
+            const svar = await fetch('/patients', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(pasient)
             });
 
-            localStorage.setItem('pasienter', JSON.stringify(pasienter));
+            if (!svar.ok) {
+                const feil = await svar.text();
+                console.error(svar.status, feil);
+                document.getElementById('feilmelding').textContent =
+                    'Kunne ikke lagre pasienten (' + svar.status + ')';
+                return;
+            }
+
             window.location.href = '@Url.Page("/Felles/PatientList")';
         });
     </script>
